@@ -672,3 +672,26 @@ Full WP3 is INCOMPLETE. No authentication, runtime qualification, execution acti
 - B5 COMPLETE_ON_MAIN for the authorized data-only development slice only. D-02 remains PARTIAL. Synthetic consistency is not authentication or execution authority.
 - All runtime and qualification obligations in §16.7 retain their OPEN dispositions, including RQ-1, C1a/R1a placement, A3 qualification, C7 runtime integration and public reason mapping. F-B4-01 retains its accepted development-scope disposition and trusted build-environment requirements.
 - Full WP3 INCOMPLETE; further implementation and WP4–WP9 NOT AUTHORIZED; Execute DISABLED.
+
+## 18. B6 consolidated readiness record (2026-11-28)
+
+- Baseline `ab597a141098893e84cbf8726406760c0e6c2e0b`, tree `864dcb4181096a7fe6cc19a9375651ffeee32fd3`.
+- PO authorities: `OD-R1-STAGE5-WP3-B-NEXT-6-READINESS`, `OD-R1-STAGE5-WP3-B-NEXT-6-DESIGN-RESOLUTION`, `OD-R1-STAGE5-WP3-B-NEXT-6-DESIGN-C1`, `OD-R1-STAGE5-WP3-B-NEXT-6-DESIGN-PARTIAL-ACCEPTANCE`, `OD-R1-STAGE5-WP3-B-NEXT-6-DESIGN-C2`, `OD-R1-STAGE5-WP3-B-NEXT-6-CLOSURE-DELIVERY`.
+- B6 read-only readiness assessment accepted. B1–B5 development evidence reused. No new implementation, tests, qualification or risk waiver.
+- D-10(a) Option A APPROVED: existing B3 std-only black-box method and development evidence accepted. No toolchain expansion. D-10 overall PARTIAL; D-10(b), L1 and Q2 OPEN.
+- C1 design record reported SHA-256 `e04bb91261c6f9f73a11a5d045eb66d038fc34575fbf841caf020ae26025c30a`: targeted Security assessment returned CHANGES_REQUIRED. C2 record reported SHA-256 `3b94ad0609a7397232e05801d2ac95657b432815a0a1d99ff0d418cf70228bd1`: PM partial assessment only; no fresh Security approval claimed.
+- PO-X2: approved sequencing direction; mandatory verification preserved across WP3/WP4/WP7. PO-X3: additive identity requirements accepted conditionally; RQ-1 OPEN. PO-X4a: protection requirements accepted in principle, enforcement assurance OPEN. PO-X4b: mandatory live comparisons preserved; unresolved sources and grammars OPEN. PO-X4c: Option 5c, G6 OPEN without waiver. PO-X5: D-04 ownership split approved; D-04a/B7 fixture amendments require scoped implementation authority. No normative amendment is enacted by this record.
+
+| Gate | Current disposition |
+|---|---|
+| G1 — A3 runtime authentication | BLOCKED in relevant portions; PO-X1 and identity assurance unresolved; RQ-1 OPEN |
+| G2 — A3 VM verification | OPEN; all mandatory verification retained under approved sequencing direction, normative amendment outstanding |
+| G3 — Live C1a integrity | OPEN; enforcement assurance and integration outstanding |
+| G4 — Live compatibility | OPEN; evidence sources, grammars, integration outstanding |
+| G5 — D-04 integration | OPEN; D-04a/b WP3, D-04c broker WP4 and client WP6 |
+| G6 — Qualified fingerprint closure | OPEN, Option 5c, no waiver |
+| G7 — Consolidated WP3 acceptance | PENDING; no WP3 closure |
+
+- B7-A root identity consistency is a proposed next slice only; no implementation authority issued. Original B7 criteria remain proposed, not accepted as met. Other B7 portions remain blocked or outstanding.
+- WP4 entry NOT MET; E1–E8 remain subject to their applicable dispositions and separate authority. D-02 PARTIAL; D-03/D-04 runtime and all other deferred obligations remain OPEN. OQ-2 overall OPEN, AC-OQ2-07 and PQ-OQ2-1 OPEN. F-B4-01 and F-B4-02 retain development-scope dispositions.
+- Full WP3 INCOMPLETE; WP4–WP9 NOT AUTHORIZED; Execute DISABLED.
