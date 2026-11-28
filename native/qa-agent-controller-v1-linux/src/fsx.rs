@@ -163,6 +163,30 @@ pub fn open_abs_dir(check: Check, path: &str) -> Result<(OwnedFd, Meta)> {
     Ok((cur, m))
 }
 
+/// The same walk as [`open_abs_dir`], also returning the live metadata of
+/// every directory on it, from `/` to `path` inclusive, in walk order
+/// (WP3-B B7B, ancestor observation). Metadata only: each directory is held
+/// as `O_PATH` and examined with `statx`; nothing is read or listed.
+pub fn open_abs_dir_with_ancestors(check: Check, path: &str) -> Result<(OwnedFd, Vec<Meta>)> {
+    if !grammar::is_canonical_absolute_path(path) {
+        return Err(Ineligible::new(check, "PATH_NOT_CANONICAL"));
+    }
+    let mut cur = sys::open_slash().map_err(|e| Ineligible::from_errno(check, e))?;
+    let mut metas = vec![meta_fd(check, cur.as_fd())?];
+    if path != "/" {
+        for seg in path[1..].split('/') {
+            let c = cstr(check, seg)?;
+            cur = sys::openat2(cur.as_fd(), &c, DIR_PATH_FLAGS, ANCHOR_SEGMENT)
+                .map_err(|e| Ineligible::from_errno(check, e))?;
+            metas.push(meta_fd(check, cur.as_fd())?);
+        }
+    }
+    if !metas.iter().all(Meta::is_dir) {
+        return Err(Ineligible::new(check, "NOT_DIRECTORY"));
+    }
+    Ok((cur, metas))
+}
+
 /// Opens one directory segment beneath `dir` as `O_PATH`, on the same mount.
 pub fn open_dir_beneath(check: Check, dir: BorrowedFd<'_>, seg: &str) -> Result<(OwnedFd, Meta)> {
     let c = cstr(check, seg)?;

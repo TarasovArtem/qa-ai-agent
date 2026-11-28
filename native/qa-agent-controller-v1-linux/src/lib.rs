@@ -30,6 +30,7 @@
 #[cfg(not(target_os = "linux"))]
 compile_error!("qa-agent-controller-v1-linux builds only for target_os = \"linux\"");
 
+pub mod artifacts;
 pub mod fsx;
 pub mod hostns;
 pub mod mountinfo;
