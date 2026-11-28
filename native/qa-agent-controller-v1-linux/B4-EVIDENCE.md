@@ -50,7 +50,7 @@ The following are not implemented here and belong to D-06b or later packages:
 
 | ID | Kind | Statement | Disposition |
 |---|---|---|---|
-| F-B4-01 | Finding (provenance, low) | The design record says `libc`'s `build.rs` "only emits cfg flags". In fact, on every target and at build time, it spawns `rustc --version` (through `RUSTC_WRAPPER` if set) and tries `emcc -dumpversion` from `PATH`. `freebsd-version` runs only with `LIBC_CI`. It does no network or file I/O, so P5 holds, but the build host's `PATH` must be trusted as it already is for `rustc`/`cargo`. `emcc` is absent on both build hosts | P5 met. **Pending Security disposition** (C1) |
+| F-B4-01 | Finding (provenance, low) | The design record says `libc`'s `build.rs` "only emits cfg flags". In fact, on every target and at build time, it spawns `rustc --version` (through `RUSTC_WRAPPER` if set) and tries `emcc -dumpversion` from `PATH`. `freebsd-version` runs only with `LIBC_CI`. It does no network or file I/O, so P5 holds, but the build host's `PATH` must be trusted as it already is for `rustc`/`cargo`. `emcc` is absent on both build hosts | P5 met. **Accepted for development scope only** (final Security review; see §10) |
 | F-B4-02 | Finding (design assumption; O-B4-P5) | The design assumed the root-owned browser tree is world-readable (record §4). On the WP2 VM, `chromium-1243` (305 files, 410,251,304 bytes, matching qualification) contains two root-only files, mode 0600: `chrome-linux64/rpm.deps` and `chrome-linux64/deb.deps`. An unprivileged walk is refused INELIGIBLE `PERMISSION` (errno 13), which is correct fail-closed behaviour | **Accepted for development scope only** (C1). O-B4-P5 stays OPEN: the positive real-tree walk and its timing and memory need the broker's privilege (WP7). The check is not weakened, no file is skipped, and no permission is changed |
 | N-B4-01 | Design note | In the pinned `libc` (x86_64 gnu), `struct statfs` does not expose `f_flags`. W4 therefore reads `fstatvfs().f_flag`, which carries the `ST_*` bits OD-06 names; W3 uses `f_frsize`/`f_blocks`/`f_bavail` from the same call. `f_type` (W2, F1, F2, N1, N5) still comes from `fstatfs` | Same bits, kernel-filled |
 | N-B4-02 | Design note | With both `O_PATH` and `O_NOFOLLOW`, `openat2` returns a descriptor to a trailing symlink itself, even under `RESOLVE_NO_SYMLINKS` (openat2(2)). Directory opens therefore use `O_PATH | O_DIRECTORY` with `RESOLVE_NO_SYMLINKS`, which refuses every symlink, trailing ones included, with `ELOOP`. File opens keep `O_NOFOLLOW` | Found and fixed in development; covered by tests |
@@ -158,14 +158,14 @@ AC-B4-12: Evidence and the readiness matrix are updated with every outstanding o
 | O-B4-P3 | D-01 device-node fixture through a full walk (needs `mknod`). OPEN; class covered via `/dev/null` | WP7 |
 | O-B4-P4 | End-to-end §5.5 positive over the real W with a provisioned runner-owned root. OPEN | WP7 / operator |
 | O-B4-P5 | Assumptions that proved privileged: **the real Chromium tree walk (F-B4-02)**. F2 did not trigger it. OPEN | WP7 |
-| AC-OQ2-07 | Streaming hashing with bounded memory is implemented (fixed 64 KiB buffer; no whole-file read), with development evidence (0 KiB peak-RSS growth for a 64 MiB file). The real-tree measurement is outstanding under O-B4-P5. OPEN until review | Review / WP7 |
+| AC-OQ2-07 | Streaming hashing with bounded memory is implemented (fixed 64 KiB buffer; no whole-file read), with development evidence (0 KiB peak-RSS growth for a 64 MiB file). The real-tree measurement is outstanding under O-B4-P5. OPEN; development evidence accepted, qualification outstanding | WP7 |
 | PQ-OQ2-1 | OPEN | WP7 |
 | OQ-2 overall | OPEN | — |
 | D-06b | N1 bus manager identity; N5 `cgroup.events` reads and readback; W5 binding part; C5/C6 ordering; P1S orchestration. OPEN | WP4/WP5 |
 | D-02, D-04 runtime, D-05, D-07, D-08, D-09, D-10 (a)/(b), D-11, D-12, D-13, D-15 | OPEN | Later packages |
 | L1, OQ-1, RQ-7, L2–L7, K-1, I1–I5, Q1–Q7, R-3, WP7 bind-mount alias vectors | OPEN | Later packages |
 | R-B4-1 | Remediated by C1 (§3, §7); subject to review | Review |
-| F-B4-01 | Pending Security disposition | Security |
+| F-B4-01 | Security disposition accepted for development scope only; trusted build environment remains required | Development / later qualification |
 | F-B4-02 | Accepted for development scope only; O-B4-P5 OPEN | WP7 |
 | Execute | **DISABLED** | — |
 
@@ -234,3 +234,15 @@ cargo build --locked --offline && cargo build --release --locked --offline
 cargo test --locked --offline                      # on the WP2 VM: QA_B4_VM=1 cargo test ...
 cd ../qa-agent-controller-v1 && cargo test --locked --offline   # 107 regression tests
 ```
+
+## 10. B4 post-merge lifecycle record (2026-11-28)
+
+- PO authority: `OD-R1-STAGE5-WP3-B-NEXT-4-MERGE` and `OD-R1-STAGE5-WP3-B-NEXT-4-CLOSURE`.
+- [PR #294](https://github.com/TarasovArtem/qa-ai-agent/pull/294), reviewed HEAD `69a730dd37d69c9a61fd6c8019e69cf8a8226b51`; reviewed TREE `64dd438c0910154d2f4a5989d536ef22d39d3e12`.
+- Standard two-parent merge `c488d9082285faf953160a36d3037d5f8d4af6b7`; parents `cb61d37934ede31a01d4af7ed20fab9d1e4c070a` and the reviewed HEAD. Merge tree equals reviewed tree.
+- Architecture and Security APPROVED on the reviewed HEAD; ARCH-B4-01 resolved, AC-B4-05 satisfied, R-B4-1 accepted at component level. AC-B4-01..12 accepted within their documented development-scope limitations.
+- F-B4-01 accepted for development scope only; trusted build-host compiler, wrapper, executable search path and environment remain required. No risk waiver or reproducible-build certification. F-B4-02 remains accepted for development scope only.
+- [Exact-head CI](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46160151616) 7/7 SUCCESS; [fresh automatic push-event CI on exact merge SHA](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46161199883) 7/7 SUCCESS. Merge topology and CI independently verified via GitHub.
+- B4: COMPLETE_ON_MAIN for the authorized development slice only. Earlier corrective records document historical states; this record supplies the final dispositions.
+- All outstanding obligations in §6 remain OPEN, except the completed F-B4-01 review disposition. O-B4-P1..P5, AC-OQ2-07, PQ-OQ2-1, OQ-2 overall, D-06b and later obligations remain OPEN. Future client A2.1 integration remains outstanding. No runtime qualification or full WP3 completion is established.
+- Full WP3 INCOMPLETE; further implementation and WP4–WP9 NOT AUTHORIZED; Execute DISABLED.
