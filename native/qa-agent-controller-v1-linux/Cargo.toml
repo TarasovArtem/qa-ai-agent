@@ -1,0 +1,27 @@
+[package]
+name = "qa-agent-controller-v1-linux"
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+description = "OD-06 controller broker: Linux live filesystem and namespace checks (WP3-B B4). Library only; no execution capability."
+build = false
+autobins = false
+autoexamples = false
+autobenches = false
+
+[lib]
+name = "qa_agent_controller_v1_linux"
+path = "src/lib.rs"
+
+[dependencies]
+# PD-B4-1 revised: the portable crate is reused through its public API only
+# and is never edited by B4.
+qa-agent-controller-v1 = { path = "../qa-agent-controller-v1" }
+# A8 dependency budget, unchanged: libc plus the one already-approved,
+# vendored SHA-256 implementation. libc is pinned exactly to the version
+# Debian 13 ships as rust-libc (PD-B4-2, P1-P7; see B4-EVIDENCE.md). Default
+# features stay off, so libc's only optional dependency is never enabled and
+# the dependency closure adds no other crate.
+hmac-sha256 = { version = "=1.1.15", default-features = false }
+libc = { version = "=0.2.169", default-features = false }
