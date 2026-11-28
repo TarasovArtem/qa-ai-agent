@@ -866,3 +866,15 @@ Full WP3 is INCOMPLETE. No runtime integration, qualification, authentication, e
 | Corrective | Test and evidence only. `tests/binding.rs` `request_agreement` keeps the FA-6 `validate_request` assertion, and adds a direct assertion: a validly parsed `CreateRequest` whose `root.digest` is altered in memory is refused by `check_request_agreement` with `RootIdentity`/`ROOT_IDENTITY_MISMATCH`. The FA-6 row in §19.3 is updated |
 | Verification | The portable `binding` suite and the full portable regression on WSL (rustc 1.93.1). A mutant removing `root_identity::verify` from `check_request_agreement` is detected by the restored assertion. No production code, Linux crate, fixture, vector, dependency or contract change, so the Linux and Debian results in §19.4 are reused |
 | Unchanged | AC-B7A-01..12, FA-1..FA-5 and FA-7..FA-9, I-B7A-1..4, F-B7A-01 (development-scope limitation), O-B4-P4 and D-04c OPEN, and every deferred obligation |
+
+## 20. B7-A post-merge lifecycle record (2026-11-28)
+
+- PO authority: `OD-R1-STAGE5-WP3-B-NEXT-7A-MERGE` and `OD-R1-STAGE5-WP3-B-NEXT-7A-CLOSURE`.
+- [PR #299](https://github.com/TarasovArtem/qa-ai-agent/pull/299), reviewed HEAD `a4861b728c4ffa2ad1e32407552fd6421a02a566`, reviewed TREE `3bcc6c84265b6ced776f652b0035af736a8a52e8`.
+- Standard two-parent merge `f90a75034cf8845a3dbdadf199e85d4a009b1226`; parents `8bc5e513bcce4cba94afd1b84f9c5fc305de919a` and the reviewed HEAD. Merge tree equals reviewed tree.
+- Architecture and Security APPROVED on the reviewed HEAD; ARCH-B7A-01 resolved in C1, FA-1..FA-9 and I-B7A-1..4 accepted. AC-B7A-01..12 accepted within the documented development scope.
+- Supplied development evidence: portable 127/127, Linux 35/35 (one ignored), WSL and Debian build evidence. C1 WSL portable regression and targeted verification reported; unchanged Debian and Linux evidence reused. No full-procedure qualification claim.
+- [Exact-head PR CI](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46181624536) 7/7 SUCCESS; [fresh automatic push-event CI on exact merge SHA](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46183193324) 7/7 SUCCESS. Merge topology and CI verified via GitHub; repository CI does not build the Rust crates.
+- B7-A COMPLETE_ON_MAIN for the authorized development slice only. D-04a/b accepted within that scope; D-04c broker (WP4) and client (WP6) remain OPEN; D-04 and G5 PARTIAL.
+- F-B7A-01 accepted by Architecture and Security for development scope only; full-procedure evidence under O-B4-P4 remains OPEN. No waiver or qualification acceptance.
+- D-02 PARTIAL; G1–G4, G6 and G7 retain their dispositions, including G6 OPEN without waiver. All other deferred runtime and qualification obligations remain OPEN. Full WP3 INCOMPLETE; remaining B7 and WP4–WP9 NOT AUTHORIZED; Execute DISABLED.
