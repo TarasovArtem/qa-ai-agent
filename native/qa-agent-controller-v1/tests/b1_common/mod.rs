@@ -87,6 +87,30 @@ pub fn without(v: &Value, path: &[P<'_>], key: &str) -> Value {
     c
 }
 
+/// B7A FA-3: recomputes the Stage 4 root-identity-v1 `digest` of the root
+/// record at `path` from its own platform, path, dev and ino, so a fixture
+/// that deliberately changes those fields stays internally consistent and
+/// keeps testing the rule it was written for. The digest function itself is
+/// pinned by independent JavaScript parity (b2-stage4-root-golden.h,
+/// b2-root.h); the same approach as `binding.rs` `root_value` (B2).
+pub fn reseal_root(v: &Value, path: &[P<'_>]) -> Value {
+    let r = get(v, path);
+    let field = |k: &str| match r.get(k) {
+        Some(Value::Str(x)) => x.clone(),
+        _ => panic!("root field {k}"),
+    };
+    let root = qa_agent_controller_v1::request::Root {
+        path: field("path"),
+        dev: field("dev"),
+        ino: field("ino"),
+        digest: String::new(),
+    };
+    let d = qa_agent_controller_v1::root_identity::digest(&root).expect("digest");
+    let mut p: Vec<P<'_>> = path.to_vec();
+    p.push(P::K("digest"));
+    with(v, &p, s(&d))
+}
+
 /// Adds `key` to the object at `path`.
 pub fn adding(v: &Value, path: &[P<'_>], key: &str, new: Value) -> Value {
     let mut c = v.clone();

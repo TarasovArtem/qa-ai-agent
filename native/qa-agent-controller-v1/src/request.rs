@@ -52,7 +52,9 @@ pub struct Root {
     pub dev: String,
     /// Inode, decimal string.
     pub ino: String,
-    /// Stage 4 root-identity-v1 digest (format checked only).
+    /// Stage 4 root-identity-v1 digest. The record parser checks its format;
+    /// `validate_request` and `validate_enrollment` also verify it against the
+    /// record's own fields (D-04a).
     pub digest: String,
 }
 
@@ -273,6 +275,11 @@ pub fn validate_request(v: &Value) -> Result<Request> {
     if total > limits::MAX_ENV_TOTAL_BYTES {
         return Err(Error::new(K, "SCHEMA_ENVIRONMENT_TOTAL"));
     }
+
+    // D-04a (WP3-B B7A): `root.digest` must be the Stage 4 root-identity-v1
+    // digest of the record's own platform, path, dev and ino (OD-06 §4.2).
+    // Checked after every schema rule, so earlier refusals keep their codes.
+    crate::root_identity::verify(&root)?;
 
     Ok(Request::Create(CreateRequest {
         execution_id,

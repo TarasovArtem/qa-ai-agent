@@ -7,9 +7,10 @@
 //! here. A matching digest proves only that the record is internally
 //! consistent; it grants no execution authority.
 //!
-//! This check is standalone (PO decision for OD-R1-STAGE5-WP3-B-NEXT-2). The
-//! existing request and enrollment validators keep their format-only check of
-//! `root.digest`.
+//! B2 introduced this check standalone (PO-B2-2). WP3-B B7A (D-04a) enforces
+//! it in `request::validate_request` and `enrollment::validate_enrollment`,
+//! after their schema rules. The live root identity (D-04b) is checked by the
+//! Linux crate against the descriptor reached by the §5.5 walk.
 
 use crate::digest::{domains, h_value};
 use crate::error::{Error, ErrorKind, Result};

@@ -27,6 +27,9 @@ pub enum Check {
     M4,
     /// OD-06 §5.5 overlap rules 1–3.
     Overlap,
+    /// OD-06 §4.2 and §8.1 item 6, Stage 4 root-identity-v1 of the live root
+    /// (D-04b, WP3-B B7A).
+    RootIdentity,
     /// OD-06 §5.6.1 N1 (procfs anchor and PID namespace part).
     N1,
     /// OD-06 §5.6.1 N2: mount namespace equality.

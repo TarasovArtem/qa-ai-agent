@@ -19,7 +19,7 @@
         "path": "/srv/qa-workspace/qa-agent-demo",
         "dev": "65025",
         "ino": "262145",
-        "digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+        "digest": "sha256:b6aaf1898a7b339232d349409e48c51f63acbce91c1e0f6f389403fbb1872745"
       },
       "projectId": "qa-agent-demo",
       "outputDir": "reports/qa-agent",

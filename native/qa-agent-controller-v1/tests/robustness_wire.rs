@@ -279,8 +279,21 @@ fn p0_path_frame_json_request_never_panics() {
                 Out::Complete { payload, .. } => match catch_unwind(|| parse_request(&payload)) {
                     Ok(Ok(_)) => tally.add("REQUEST_OK"),
                     Ok(Err(e)) => {
-                        assert!(matches!(e.kind, ErrorKind::Json | ErrorKind::Schema), "{ctx} kind {:?}", e.kind);
-                        tally.add(if e.kind == ErrorKind::Json { "JSON_REFUSED" } else { "SCHEMA_REFUSED" });
+                        // B7A FA-9: request validation now also enforces the
+                        // root-identity digest (D-04a); a mutation inside
+                        // root.path/dev/ino yields exactly this refusal.
+                        let root_identity = e.kind == ErrorKind::RootIdentity && e.code == "ROOT_IDENTITY_MISMATCH";
+                        assert!(
+                            matches!(e.kind, ErrorKind::Json | ErrorKind::Schema) || root_identity,
+                            "{ctx} kind {:?} code {}",
+                            e.kind,
+                            e.code
+                        );
+                        tally.add(match e.kind {
+                            ErrorKind::Json => "JSON_REFUSED",
+                            ErrorKind::Schema => "SCHEMA_REFUSED",
+                            _ => "ROOT_IDENTITY_REFUSED",
+                        });
                     }
                     Err(p) => {
                         eprintln!("PANIC {ctx} payload={}", hex(&payload));

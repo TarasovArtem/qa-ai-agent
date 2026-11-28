@@ -229,6 +229,13 @@ pub fn validate_enrollment(v: &Value) -> Result<Enrollment> {
     let workspace = parse_workspace(o.raw("workspace"))?;
     let roots = parse_roots(o.array("roots")?, &workspace)?;
     let qualification = validate_qualification(o.raw("qualification"))?;
+    // D-04a (WP3-B B7A): every enrolled `roots[].root.digest` must be the
+    // Stage 4 root-identity-v1 digest of its own platform, path, dev and ino
+    // (OD-06 §4.2, the same record and rule as the CREATE request root).
+    // Checked after every schema rule, so earlier refusals keep their codes.
+    for r in &roots {
+        crate::root_identity::verify(&r.root)?;
+    }
     Ok(Enrollment { enabled, compatibility_digest, caller, workspace, roots, qualification })
 }
 

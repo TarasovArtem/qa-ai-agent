@@ -9,6 +9,10 @@
 //! identities, and the canonical comparison procedure including F1 on the
 //! retained descriptors dW and dR.
 //!
+//! D-04b (WP3-B B7A): [`live_root_identity`] checks the Stage 4
+//! root-identity-v1 of the live root reached by the walk, and the procedure
+//! applies it to every enrolled root right after M4.
+//!
 //! Mount IDs are read live and never persisted. Every descriptor produced
 //! by the walk is retained in the returned [`RootSet`]; later access is
 //! relative to it (no path re-resolution).
@@ -21,6 +25,7 @@ use crate::storage;
 use qa_agent_controller_v1::enrollment::{Enrollment, Workspace};
 use qa_agent_controller_v1::grammar;
 use qa_agent_controller_v1::request::Root;
+use qa_agent_controller_v1::root_identity;
 use std::os::fd::{AsFd, BorrowedFd, OwnedFd};
 
 /// A retained directory descriptor with its live identity.
@@ -149,6 +154,37 @@ pub fn m4(r: &LiveRoot, enrolled: &Root, w: &DirAnchor) -> Result<()> {
     Ok(())
 }
 
+/// D-04b (WP3-B B7A): the live Stage 4 root identity of R.
+///
+/// `walked_path` is the canonical path the §5.5 walk resolved (W + its M2
+/// segments, no symlink, no mount crossing), and `claimed` is an enrolled or
+/// requested §4.2 root record. Refuses unless:
+/// - the claimed path is exactly the walked path (`ROOT_PATH_MISMATCH`);
+/// - the claimed dev and ino are exactly R's live dev and ino
+///   (`ROOT_DEV_INO_MISMATCH`);
+/// - the claimed digest equals the root-identity-v1 digest of the walked path
+///   and R's live dev and ino (`ROOT_IDENTITY_MISMATCH`).
+///
+/// The live values come only from the retained descriptor dR, whose
+/// `statx` was accepted with every required field (no fallback). This is a
+/// consistency check; it grants no execution authority.
+pub fn live_root_identity(r: &LiveRoot, walked_path: &str, claimed: &Root) -> Result<()> {
+    const K: Check = Check::RootIdentity;
+    if claimed.path != walked_path {
+        return Err(Ineligible::new(K, "ROOT_PATH_MISMATCH"));
+    }
+    let live = Root {
+        path: walked_path.to_owned(),
+        dev: r.meta.dev().to_string(),
+        ino: r.meta.ino().to_string(),
+        digest: claimed.digest.clone(),
+    };
+    if live.dev != claimed.dev || live.ino != claimed.ino {
+        return Err(Ineligible::new(K, "ROOT_DEV_INO_MISMATCH"));
+    }
+    root_identity::verify(&live).map_err(|_| Ineligible::new(K, "ROOT_IDENTITY_MISMATCH"))
+}
+
 /// The live facts overlap rules 1–3 compare.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RootFacts<'a> {
@@ -196,6 +232,7 @@ pub fn root_procedure(e: &Enrollment) -> Result<RootSet> {
         let segs = m2_segments(&e.workspace.path, &r.root.path)?;
         let live = m3_walk(&w, &segs)?;
         m4(&live, &r.root, &w)?;
+        live_root_identity(&live, &r.root.path, &r.root)?;
         storage::f1(w.fd(), &[live.fd()])?;
         roots.push((r.root.path.clone(), live));
     }
