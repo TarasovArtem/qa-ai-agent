@@ -256,12 +256,14 @@ The deltas are written as amendments to the cited OD-06 sections. Anything not m
 
 **A2.1** `fingerprint.algorithm = "od06-files-v1"`. For `framework:"playwright"`, the file set **F** is defined only by the following deterministic rule, evaluated by both client and broker over the live root:
 1. `playwright.config.js`, `package.json` and `package-lock.json` at the root (each required).
-2. Every regular file reached by a recursive no-follow walk of `node_modules/@playwright/test`, `node_modules/playwright` and `node_modules/playwright-core`. The walk is descriptor-anchored beneath the root with no mount crossing.
+2. Every regular file reached by a recursive no-follow walk of `node_modules/@playwright/test`, `node_modules/playwright` and `node_modules/playwright-core`. The walk is descriptor-anchored beneath the root with no mount crossing. Each of these three package directories is required, as is every directory on the path to it (`node_modules`, `node_modules/@playwright`): each must exist as a directory on the root's mount (§23). An existing package directory with no regular file contributes no file.
 
 Any of the following in those trees **refuses** (the client exits 4; the broker returns INELIGIBLE 5):
 - a symlink, FIFO, socket, device or a hard link (link count ≠ 1);
 - a directory that is a mount root;
 - an entry whose name violates the PPI-1 segment grammar.
+
+A required package directory, or a directory on the path to it, that is missing or is not a directory **refuses** in the same way (the client exits 4; the broker returns INELIGIBLE 5). Rule 1 and the OD-06 §8.2 required members are unchanged and still apply.
 
 The applied target specs are **not** in F; they are bound separately by `afterDigest`.
 
@@ -931,3 +933,35 @@ Everything else is unchanged: every other limit, the root tree, digests and gold
 - Supplied exact-head Architecture and HEAVY defensive Security delta verdicts APPROVED; AC-OQ2-05..06 accepted; no confirmed findings. Accepted reported WSL/Debian 107/107 tests; no independent rerun. This supersedes the portable implementation pending status in §21 only.
 - Exact-head [PR CI](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46143888767) 7/7 SUCCESS. Merge `81abe56d76b6f8c9f200ec8b4b57790ef993ab5f`, STANDARD_TWO_PARENT; parents `7a19dede04ec4c54ecc3e6bca9302888aaeeda68` and reviewed HEAD; merge TREE equals reviewed TREE. Fresh automatic [push CI](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46144747686) on exact merge SHA/main, 7/7 SUCCESS. GitHub identities and CI verified by PM.
 - AC-OQ2-07 B4 runtime streaming and PQ-OQ2-1 WP7 qualification remain OPEN. OQ-2 overall OPEN. All other deferred requirements remain unchanged. Full WP3 INCOMPLETE; B4 implementation NOT AUTHORIZED; execute DISABLED; Issue #199 OPEN; WIP = 1 during closure.
+
+## 23. A2.1 package-directory membership (ARCH-B4-01 corrective)
+
+| Item | Value |
+|---|---|
+| Authority | `OD-R1-STAGE5-WP3-B-NEXT-4-C1` (the approved disposition of I-B4-2) and `OD-R1-STAGE5-WP3-B-NEXT-4-C2` (APPROVED) |
+| Finding | ARCH-B4-01 (MINOR): the approved package-directory rule was implemented in B4 ([PR #294](https://github.com/TarasovArtem/qa-ai-agent/pull/294)) but was not recorded in the governing A2.1 text, so the corresponding B4 check did not map to an A2 clause (AC-B4-05) |
+| Status | Normative once PR #294 merges under separate authority. Documentation only; no implementation, qualification or execute change |
+
+### 23.1 Normative delta (A2.1)
+
+- **Required package directories.** `node_modules/@playwright/test`, `node_modules/playwright` and `node_modules/playwright-core`, and every directory on the path to them (`node_modules`, `node_modules/@playwright`), must exist as directories on the root's mount.
+- **Refusal.** One that is missing, or is not a directory, refuses with the A2.1 refusal semantics: the client exits 4; the broker returns INELIGIBLE 5.
+- **Empty directory.** An existing package directory with no regular file contributes no file.
+- **Client and broker.** The rule binds the client and the broker equally, as every A2.1 rule does. Both evaluate the same F over the live root, so they cannot disagree on a root with a missing package directory.
+
+### 23.2 Unchanged
+
+- A2.1 rule 1: the three root files, each required.
+- The existing A2.1 refusals: symlink, FIFO, socket, device, hard link, mount root, PPI-1 segment violation.
+- The OD-06 §8.2 required members, including `node_modules/@playwright/test/cli.js` and `node_modules/@playwright/test/package.json`.
+- The limits, the entry form, the canonical order and the digest domain.
+- A2.2, A2.3 and the OQ-2 amendment (§20).
+
+No new interpretation is introduced; this records the approved I-B4-2 disposition.
+
+### 23.3 Implementation evidence (B4, PR #294)
+
+- **Broker side:** `native/qa-agent-controller-v1-linux/src/walk.rs` refuses a missing package directory, or a directory on its path, as `PACKAGE_TREE_MISSING`. It refuses a regular file in its place as `NOT_DIRECTORY`, and any other type by its type.
+- **Tests:** `tests/walk.rs` `every_package_directory_is_mandatory`, plus a mutant that silently skips a missing tree, which that test kills. Passing on WSL and on the WP2 VM as the runner.
+- **Client side:** no client implementation of A2.1 exists in this repository yet. The client A2.1 walk is delivered with its own work package and must implement this rule.
+- **Still open:** D-06b, O-B4-P1..P5, AC-OQ2-07, PQ-OQ2-1 and every other deferred requirement. Execute DISABLED.

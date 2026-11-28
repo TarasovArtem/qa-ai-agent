@@ -3,7 +3,7 @@
 | Item | Value |
 |---|---|
 | Mission | R1-STAGE5-WP3-B-NEXT-4 IMPLEMENTATION |
-| Authority | `OD-R1-STAGE5-WP3-B-NEXT-4-IMPLEMENTATION` and `OD-R1-STAGE5-WP3-B-NEXT-4-DESIGN-FINAL` (APPROVED); the `libc` fetch with dual provenance confirmed by the PO at preflight (PD-B4-2 P7); corrective `OD-R1-STAGE5-WP3-B-NEXT-4-C1` (APPROVED; §7) |
+| Authority | `OD-R1-STAGE5-WP3-B-NEXT-4-IMPLEMENTATION` and `OD-R1-STAGE5-WP3-B-NEXT-4-DESIGN-FINAL` (APPROVED); the `libc` fetch with dual provenance confirmed by the PO at preflight (PD-B4-2 P7); corrective `OD-R1-STAGE5-WP3-B-NEXT-4-C1` (APPROVED; §7); documentation corrective `OD-R1-STAGE5-WP3-B-NEXT-4-C2` (APPROVED; §8) |
 | Base | `main` cb61d37934ede31a01d4af7ed20fab9d1e4c070a, tree 97a915100c63403a6e345f2a5c7af5f9f3ff237b |
 | Design record | `B4-DESIGN-DECISION-RECORD-C1.md`, SHA-256 be18fbc701305212890fb563d4555c7dc7e3f9585b43c02d38ee8b99cb98722e (verified), with the input record eb5b0095 for the sections C1 leaves standing |
 | Boundaries | PD-B4-1 revised (separate crate; portable crate unchanged); PD-B4-2 P1–P7; PD-B4-3 Option B (unprivileged testing only); RQ-5 = NO |
@@ -56,7 +56,7 @@ The following are not implemented here and belong to D-06b or later packages:
 | N-B4-02 | Design note | With both `O_PATH` and `O_NOFOLLOW`, `openat2` returns a descriptor to a trailing symlink itself, even under `RESOLVE_NO_SYMLINKS` (openat2(2)). Directory opens therefore use `O_PATH | O_DIRECTORY` with `RESOLVE_NO_SYMLINKS`, which refuses every symlink, trailing ones included, with `ELOOP`. File opens keep `O_NOFOLLOW` | Found and fixed in development; covered by tests |
 | N-B4-03 | Design note | `libc::open_how` is `#[non_exhaustive]` in 0.2.169, so it is zero-initialized and then assigned. Its `u64`-only layout makes all-zero valid | Documented `SAFETY` invariant |
 | I-B4-1 | Interpretation (resource bound, fail-closed) | The walk refuses a directory whose path is ≥300 bytes, because no admissible file can lie below it; more directories than the profile's file limit; and more than twice the file limit entries in one directory | **Approved as proposed** (C1): an implementation resource bound affecting availability only |
-| I-B4-2 | Interpretation → resolved | Originally: a package tree that does not exist contributed no file | **Resolved by C1** (approved disposition): mandatory package-directory membership. Each of `node_modules/@playwright/test`, `node_modules/playwright` and `node_modules/playwright-core`, and every component leading to it, must exist as a plain directory on the root's mount. A missing one refuses `PACKAGE_TREE_MISSING`; a regular file in its place refuses `NOT_DIRECTORY`; any other type refuses by type. An empty but present directory is admitted and adds no file |
+| I-B4-2 | Interpretation → resolved | Originally: a package tree that does not exist contributed no file | **Resolved by C1** (approved disposition): mandatory package-directory membership. Each of `node_modules/@playwright/test`, `node_modules/playwright` and `node_modules/playwright-core`, and every component leading to it, must exist as a plain directory on the root's mount. A missing one refuses `PACKAGE_TREE_MISSING`; a regular file in its place refuses `NOT_DIRECTORY`; any other type refuses by type. An empty but present directory is admitted and adds no file. **C2:** recorded normatively in R1 amendment A2.1 and §23 for client and broker alike (ARCH-B4-01), so the check now maps to A2.1 contract text |
 | I-B4-3 | Interpretation (resource bound) | mountinfo reads are bounded at 1 MiB and `/proc/<pid>/cgroup` reads at 4096 bytes; larger content refuses | **Approved as proposed** (C1): affects availability only |
 | I-B4-4 | Interpretation | Refusal code `MOUNT_CROSSING` covers every `EXDEV` from `RESOLVE_BENEATH | RESOLVE_NO_XDEV`, including a `..` escape, which M2 already rejects | **Approved as proposed** (C1): naming only; public mapping in WP4 (D-12) |
 | I-B4-5 | Interpretation | Live `dev` is `makedev(stx_dev_major, stx_dev_minor)` in the glibc encoding, the same `st_dev` that `stat(2)` reports. The VM's real W reads 65025, equal to the WP2 provisioning `stat -c %d` record | **Approved as proposed** (C1). Equality with Node/Stage 4 output on a live root is carried to WP7 / O-B4-P4 |
@@ -138,7 +138,7 @@ AC-B4-12: Evidence and the readiness matrix are updated with every outstanding o
 | AC-B4-02 | `git diff` of `native/qa-agent-controller-v1/` against the base is empty. Its file-tree hash is recorded in the candidate manifest |
 | AC-B4-03 | Separate crate, `build = false`, no bin/example targets, `compile_error!` off Linux. `#![deny(unsafe_code)]` crate-wide, `#[allow(unsafe_code)]` only on `sys`, and `#![forbid(unsafe_code)]` in every other module (`tests/guard.rs`) |
 | AC-B4-04 | §2 P1–P7. Builds `--locked --offline` on WSL 1.93.1 and Debian 1.85.1 |
-| AC-B4-05 | §1 module-to-clause table. `Meta::accept` refuses when `STATX_MNT_ID` or `STATX_ATTR_MOUNT_ROOT` support is absent. `EACCES`/`EPERM` give `PERMISSION`, and `ENOSYS`/`EINVAL`/`E2BIG`/`EOPNOTSUPP` give `PRIMITIVE_MISSING`; both are INELIGIBLE with no fallback. Interpretations I-B4-1..6 are listed for review, not claimed as unambiguous clause text |
+| AC-B4-05 | §1 module-to-clause table. `Meta::accept` refuses when `STATX_MNT_ID` or `STATX_ATTR_MOUNT_ROOT` support is absent. `EACCES`/`EPERM` give `PERMISSION`, and `ENOSYS`/`EINVAL`/`E2BIG`/`EOPNOTSUPP` give `PRIMITIVE_MISSING`; both are INELIGIBLE with no fallback. The mandatory package-directory check (former I-B4-2) maps to A2.1 contract text after C2 (R1 amendment A2.1, §23; ARCH-B4-01). I-B4-1, I-B4-3, I-B4-4, I-B4-5 and I-B4-6 are recorded PO-approved dispositions (C1, §3), not claimed as clause text |
 | AC-B4-06 | `tests/walk.rs`: symlink (file and directory), FIFO, socket, hard link, mount crossing, mount root and PPI-1 refusals. Streamed digest equals portable `compute` for the root and browser trees, and stream-hash parity holds across buffer boundaries. The device class is also covered via `/dev/null`. C1 adds mandatory package directories and the read-phase `O_PATH` refusal. Limitations are recorded in §7.3 |
 | AC-B4-07 | `tests/roots.rs` on the VM. M1 passes on the real W, with negatives for owner, identity, writability, symlink and canonical form. M3/M4 positives run on a scratch tree, with negatives for symlink, missing, non-directory, escape, `/proc` crossing and B crossing. Overlap rules 1–3 are covered. The real-W end-to-end positive needs provisioning and is outstanding (O-B4-P4) |
 | AC-B4-08 | `tests/host.rs` on the VM: N1 procfs part; N5 anchor; F1; F2; W1–W4; W3 size and free space; W5 owners, modes and entries, each with negative vectors. N1's PID-namespace part, N2, N3 and the W5 leaf listing are shown to fail closed with `PERMISSION` (O-B4-P1, O-B4-P2) |
@@ -214,7 +214,19 @@ No other open in the crate uses empty resolution flags.
 7. Interpretations I-B4-1, I-B4-6 and the C1 package rule are built into the walk.
 8. The walk tests run in debug builds; the release build is compiled but not exercised by tests.
 
-## 8. Reproduce
+## 8. Corrective C2 record (OD-R1-STAGE5-WP3-B-NEXT-4-C2): ARCH-B4-01
+
+| Item | Value |
+|---|---|
+| Finding | ARCH-B4-01 (MINOR): the approved I-B4-2 rule (mandatory package-directory membership) was implemented in `src/walk.rs` but not recorded in the governing A2.1 text, so for that check AC-B4-05 ("each implemented check maps to an unambiguous OD-06 or A2 clause") was not met |
+| Corrective | Documentation only. R1 amendment A2.1 rule 2 now requires `node_modules/@playwright/test`, `node_modules/playwright` and `node_modules/playwright-core`, and every directory on the path to them, to exist as directories on the root's mount. A missing one, or one that is not a directory, refuses with the A2.1 semantics: the client exits 4; the broker returns INELIGIBLE 5. §23 records the delta. Rule 1, the existing A2.1 refusals and the OD-06 §8.2 required members are unchanged |
+| Client and broker | The rule binds both, as every A2.1 rule does. The broker side is this crate. The repository has no client A2.1 fingerprint implementation yet; it must implement the rule when it is delivered |
+| Consistency with the code | The A2.1 text describes the C1 behaviour exactly: `PACKAGE_TREE_MISSING` for a missing directory; `NOT_DIRECTORY` or a type refusal otherwise; an empty package directory admitted |
+| AC-B4-05 | The package-directory check now maps to A2.1 text. The remaining interpretations are PO-approved dispositions (C1) |
+| Unchanged | No source, test, vector, lock or vendor file. Portable crate byte-identical. Implementation and regression evidence reused (§4): no Rust rebuild was needed for a documentation change |
+| Still open | F-B4-01 pending Security; F-B4-02 development scope only; O-B4-P1..P5, AC-OQ2-07, PQ-OQ2-1, D-06b and every other deferred requirement OPEN; Execute DISABLED |
+
+## 9. Reproduce
 
 ```sh
 cd native/qa-agent-controller-v1-linux
