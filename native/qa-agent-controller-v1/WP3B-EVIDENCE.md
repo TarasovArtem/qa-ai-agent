@@ -772,7 +772,7 @@ Each amendment exists only because a fixture carried a placeholder digest, or de
 | FA-3 | `tests/b1_common/mod.rs` | New helper `reseal_root`, which recomputes a root record's digest with the approved function (same approach as B2 `binding.rs` `root_value`) | Lets fixtures that move a root stay internally consistent |
 | FA-4 | `tests/enrollment.rs` | `with_workspace`, `root_at` and the `root_path` closure reseal the root they move or create | Their tests check workspace, placement, overlap and count rules, not identity. Refusal cases are unchanged, because those rules run first |
 | FA-5 | `tests/request.rs` `root_identity_grammar` | The ino-`0` acceptance case carries its digest `sha256:449c906e120aaec08df4c4585a1d024ebde66c45c8e8fd9e193dcb601b514e1d` (JS = Rust). **Added:** the same change without the digest is refused (`ROOT_IDENTITY_MISMATCH`) | Grammar acceptance of ino `0` is preserved |
-| FA-6 | `tests/binding.rs` `request_agreement` | The tampered-root-digest case is asserted on `validate_request` (same kind and code, `RootIdentity`/`ROOT_IDENTITY_MISMATCH`) instead of after it | The refusal now happens one layer earlier, with the identical error |
+| FA-6 | `tests/binding.rs` `request_agreement` | The tampered-root-digest case is asserted on `validate_request` (same kind and code, `RootIdentity`/`ROOT_IDENTITY_MISMATCH`). **C1 (ARCH-B7A-01):** the direct B2 assertion is restored: a validly parsed `CreateRequest` whose root digest is then altered in memory is refused by `check_request_agreement` itself with the same kind and code | The refusal now also happens one layer earlier. The B2 agreement's own root-identity check stays directly covered |
 | FA-7 | `tests/binding.rs` `enrollment_agreement` | "Not enrolled" now uses a different, internally consistent root identity (ino `262146`, resealed) instead of FA-1's former placeholder | The B2 test relied on the placeholder to make the binding's root absent |
 | FA-8 | `tests/request.rs` `input_limits_exact_boundaries` | The 4096-byte path and 20-digit dev acceptance cases are resealed | They test length limits, not identity |
 | FA-9 | `tests/robustness_wire.rs` P0 oracle | Besides `Json` and `Schema`, the oracle also accepts exactly `RootIdentity`/`ROOT_IDENTITY_MISMATCH`, tallied separately | A random byte mutation inside `root.path`, `dev` or `ino` now produces this refusal. Any other kind or code still fails the oracle. Panics are still caught |
@@ -857,3 +857,12 @@ Full WP3 is INCOMPLETE. No runtime integration, qualification, authentication, e
 | AC-B7A-10 | §19.7; guard tests; the Debian run as the unprivileged runner |
 | AC-B7A-11 | §19.8 separates development acceptance from runtime integration and qualification |
 | AC-B7A-12 | §19.8; Execute DISABLED |
+
+### 19.10 Corrective C1 (OD-R1-STAGE5-WP3-B-NEXT-7A-C1): ARCH-B7A-01
+
+| Item | Value |
+|---|---|
+| Finding | ARCH-B7A-01 (MINOR; AC-B7A-08): FA-6 moved the tampered-root assertion to `validate_request`, so the root-identity branch of the B2 `check_request_agreement` was no longer exercised directly |
+| Corrective | Test and evidence only. `tests/binding.rs` `request_agreement` keeps the FA-6 `validate_request` assertion, and adds a direct assertion: a validly parsed `CreateRequest` whose `root.digest` is altered in memory is refused by `check_request_agreement` with `RootIdentity`/`ROOT_IDENTITY_MISMATCH`. The FA-6 row in §19.3 is updated |
+| Verification | The portable `binding` suite and the full portable regression on WSL (rustc 1.93.1). A mutant removing `root_identity::verify` from `check_request_agreement` is detected by the restored assertion. No production code, Linux crate, fixture, vector, dependency or contract change, so the Linux and Debian results in §19.4 are reused |
+| Unchanged | AC-B7A-01..12, FA-1..FA-5 and FA-7..FA-9, I-B7A-1..4, F-B7A-01 (development-scope limitation), O-B4-P4 and D-04c OPEN, and every deferred obligation |

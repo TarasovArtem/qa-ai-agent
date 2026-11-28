@@ -300,6 +300,13 @@ fn request_agreement() {
     let tampered = with(&r, &[P::K("root"), P::K("digest")], s(&h('0')));
     let e = validate_request(&tampered).unwrap_err();
     assert_eq!((e.kind, e.code), (ErrorKind::RootIdentity, "ROOT_IDENTITY_MISMATCH"));
+    // B7A-C1 (ARCH-B7A-01): the B2 agreement keeps its own root-identity
+    // check, independent of request validation. A validly parsed request whose
+    // root digest is then altered in memory is refused by the agreement itself.
+    let mut altered = create(&r);
+    altered.root.digest = h('0');
+    let e = check_request_agreement(&b, &altered).unwrap_err();
+    assert_eq!((e.kind, e.code), (ErrorKind::RootIdentity, "ROOT_IDENTITY_MISMATCH"));
     assert_eq!(
         refuse(&with(&r, &[P::K("root")], root_value("/srv/qa-workspace/other", "65025", "7"))),
         (ErrorKind::Binding, "BINDING_REQUEST_ROOT_MISMATCH")
