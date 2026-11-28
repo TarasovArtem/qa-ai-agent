@@ -34,6 +34,12 @@ pub enum ErrorKind {
     /// Closed execution binding, `bindingDigest` and its data agreements
     /// (OD-06 §11.1, §4.3 items 2–3, §8.1).
     Binding,
+    /// Data-only A3.2 caller-authentication policy consistency over
+    /// synthetic observations (WP3-B B5). Never an authentication result.
+    Caller,
+    /// Data-only C1a artifact/config integrity and §5.4 broker self-digest
+    /// policy consistency over synthetic observations (WP3-B B5).
+    Integrity,
 }
 
 /// A fixed-code error. `code` is a static identifier, never derived from input.

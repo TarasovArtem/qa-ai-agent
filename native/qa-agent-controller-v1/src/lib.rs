@@ -19,6 +19,12 @@
 //!   (OD-06 §4.2, §8.1, §11.1; WP3-B slice B2, the portable subset of D-04).
 //!   Neither reconstructs a binding from Stage 4 evidence, and no result is
 //!   execution authority.
+//! - [`observation`], [`caller`] and [`integrity`]: data-only models of the
+//!   A3/C1a observations and the A3.2 caller-authentication and C1a/§5.2
+//!   integrity policy consistency checks (WP3-B slice B5, the portable part of
+//!   D-02). Inputs are synthetic observations, never trusted runtime facts;
+//!   a successful check yields [`observation::SyntheticConsistency`], which is
+//!   not an authentication status and grants no authority.
 //!
 //! This crate has no binary and no execution capability. It performs no
 //! process, filesystem, systemd, D-Bus, privilege, credential or network
@@ -30,6 +36,7 @@
 #![deny(missing_docs, rust_2018_idioms)]
 
 pub mod binding;
+pub mod caller;
 pub mod canonical;
 mod closed;
 pub mod compatibility;
@@ -39,7 +46,9 @@ pub mod error;
 pub mod fingerprint;
 pub mod frame;
 pub mod grammar;
+pub mod integrity;
 pub mod json;
+pub mod observation;
 pub mod proposal;
 pub mod request;
 pub mod root_identity;

@@ -481,3 +481,182 @@ Full WP3 is INCOMPLETE. No runtime qualification, execution activation or releas
 - Exact-head [PR CI](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46044273049) 7/7 SUCCESS. Merge `7d726b6b0c8d7d709a121f2ac2588e835de5aa8a`, STANDARD_TWO_PARENT; parents `ecec4ef5cb20c3bdee900d03c0f5eea6917e667c` and reviewed HEAD; merge TREE equals reviewed TREE. Fresh automatic [push CI](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46046420379) on exact merge SHA/main, 7/7 SUCCESS. GitHub identities and CI verified by PM.
 - Accepted reported WSL and Debian builds and 107/107 tests and bounded robustness evidence; no Rust job in repository CI, no independent rerun. Finite campaigns do not establish exhaustive assurance or runtime qualification.
 - D-10 remains PARTIAL: final method/evidence disposition and WP8 CI integration remain outstanding. L1 remains OPEN; runtime and qualification obligations preserved. All other deferred requirements retain existing dispositions. Full WP3 INCOMPLETE; further implementation requires separate authority; WP4–WP9 NOT AUTHORIZED. Execute DISABLED; TPR SUSPENDED / NOT RELEASED; Issue #199 OPEN; WIP = 1 during closure.
+
+## 16. Slice B5: data-only A3/C1a policy consistency (OD-R1-STAGE5-WP3-B-NEXT-5)
+
+| Item | Value |
+|---|---|
+| Authority | `OD-R1-STAGE5-WP3-B-NEXT-5-IMPLEMENTATION` (APPROVED); B5 preflight and scope approved by the PO; B5-01..06 and AC-B5-01..12 supplied by the PO at implementation preflight |
+| Base | `main` db0fa40020e8c214249f932e61e69dcb80710181, tree 040069a3d6fc65920ebdafde5bc827b9c8920d9a |
+| Inputs | OD-06 §4.3 item 1, §5.1, §5.2, §5.4; amendment A3 (A3.1–A3.4, §4.3 A3 negative vectors), A8; readiness matrix §6, §12.8, §14.8 |
+| Status | Development implementation. Data only. **D-02 PARTIAL.** No authentication, runtime integration or execute change. **Execute DISABLED** |
+
+### 16.1 Components (as issued)
+
+```text
+B5-01: Data-only A3/C1a observation models.
+B5-02: Data-only authentication policy consistency checks.
+B5-03: Data-only integrity policy consistency checks.
+B5-04: Reuse existing enrollment and compatibility models.
+B5-05: Synthetic acceptance and refusal tests.
+B5-06: Evidence record and readiness matrix.
+```
+
+| Component | Delivered |
+|---|---|
+| B5-01 | `src/observation.rs`: `Provenance::Synthetic` (the only provenance this crate can express) and `SyntheticConsistency`, a dataless result marker. `src/caller.rs`: `CallerObservation`, which covers euid, ruid, the argv count, fd 0 and fd 1 (type, `SO_DOMAIN`, `SO_TYPE`, `SO_PEERCRED`), the fd 0 pidfd, the three item 5 environment values and the item 6 policy flag. `src/integrity.rs`: `ArtifactObservation` for the §5.2 components. Every observed field is an `Option` |
+| B5-02 | `caller::check_caller`: A3.2 items 1–6, in order |
+| B5-03 | `integrity::check_artifacts`: the §5.2 table as `ARTIFACT_RULES`. `check_broker_self_digest`: §5.4. `check_c1a`: artifact integrity, then the caller check. `check_compatibility_integrity`: the B1 binding plus the broker self-digest |
+| B5-04 | The B1 `Enrollment` and `Caller` (enrolled uid, gid and account), `CompatibilityRecord` and `check_enrollment_binding` are reused unchanged. Tests use the B1 vectors |
+| B5-05 | `tests/b5_policy.rs`: 15 tests |
+| B5-06 | This section |
+
+Error kinds `Caller` and `Integrity` are added to `error.rs`. No existing module, test or vector changed.
+
+### 16.2 Acceptance criteria (immutable, as issued)
+
+```text
+AC-B5-01: Exact baseline verified.
+AC-B5-02: Implemented policy checks map to unambiguous
+          OD-06 and A3 requirements.
+AC-B5-03: Existing enrollment and compatibility models reused.
+AC-B5-04: Missing, inconsistent or invalid observations
+          cannot establish policy acceptance.
+AC-B5-05: Data-only acceptance grants no authentication
+          status or execution authority.
+AC-B5-06: Applicable synthetic acceptance and refusal
+          tests pass.
+AC-B5-07: Existing 107 portable and 34 Linux regression
+          tests pass.
+AC-B5-08: WSL and Debian Rust 1.85.1 builds pass.
+AC-B5-09: Existing dependency budget preserved.
+AC-B5-10: No privileged operation, executable broker,
+          runtime integration or new execution capability.
+AC-B5-11: Evidence and readiness matrix updated;
+          outstanding qualification obligations preserved.
+AC-B5-12: Product, npm package and demo unchanged;
+          Execute DISABLED.
+```
+
+### 16.3 Normative mapping
+
+| Check (code) | Source text |
+|---|---|
+| `CALLER_NOT_ROOT`, `CALLER_ARGV` | A3.2 item 1: "euid = ruid = 0 and argv is empty"; OD-06 §4.3 item 1 "effective root, zero argv" |
+| `CALLER_FD_NOT_SOCKET`, `CALLER_FD_NOT_UNIX_STREAM` | A3.2 item 2: "fd 0 and fd 1 are each `S_ISSOCK`, with `SO_DOMAIN = AF_UNIX` and `SO_TYPE = SOCK_STREAM`" |
+| `CALLER_PEER_MISMATCH`, `CALLER_PEER_PID`, `CALLER_PEER_IDENTITY` | A3.2 item 3: "`SO_PEERCRED` on fd 0 and fd 1 returns the same pid, which is > 1, and uid/gid equal to the enrolled `caller.uid`/`caller.gid`" |
+| `CALLER_PIDFD_DEAD`, `CALLER_PIDFD_IDENTITY` | A3.2 item 4: "a pidfd of a live process whose real and effective uid equal `caller.uid`" |
+| `CALLER_ENV_ABSENT`, `CALLER_ENV_MISMATCH` | A3.2 item 5: the three variables "are present and equal the enrolled caller (a consistency cross-check only; never sufficient on its own)"; OD-06 §5.1 "never ordinary SUDO_UID as account proof". They are checked only after items 1–4 pass |
+| `CALLER_POLICY_UNQUALIFIED` | A3.2 item 6: "The effective sudo policy is qualified (A3.3)" |
+| All caller codes | A3.2: "Failure of any of these → REFUSED/CALLER_REFUSED (exit 5)". Mapping internal codes to public reasons stays D-12 (WP4) |
+| `INTEGRITY_TYPE`, `INTEGRITY_OWNER`, `INTEGRITY_MODE`, `INTEGRITY_FILE_CAPABILITY`, `INTEGRITY_ANCESTORS`, `INTEGRITY_LIBRARIES` | OD-06 §5.2 table: Broker "root:root 0755, regular/non-symlink/no setuid or file capability, protected ancestors/libraries"; "/etc/qa-agent-controller-v1 / enrollment.json root:root 0700 / 0600"; "/usr/local/share/qa-agent-controller-v1 / compatibility.json root:root 0755 / 0644, regular/non-symlink, protected ancestors"; "sudoers.d exact rule root:root 0440, protected parent"; "/var/lib/qa-agent-controller-v1 root:root 0700". OD-06 §4.3 item 1: "Artifact/config/state integrity"; §5.2 "Runner-controlled/replaced broker/config invalid" |
+| `INTEGRITY_BROKER_DIGEST_FORMAT`, `INTEGRITY_BROKER_DIGEST` | OD-06 §5.4: "brokerSha256 equals the digest the broker computes over its own fixed installed artifact" |
+| `check_compatibility_integrity` | OD-06 §5.4 data agreements (B1 `check_enrollment_binding`) plus the line above |
+| `check_c1a` order | A3.2 authenticates "before reading any enrollment-dependent or protected state beyond the C1a integrity checks"; the caller comparison uses the enrolled caller of the integrity-checked enrollment |
+
+### 16.4 Interpretations for review (each is fail-closed)
+
+| ID | Interpretation |
+|---|---|
+| I-B5-1 | A3.2 item 5 "equal" means exact string equality: the uid and gid variables must equal the canonical decimal form of the enrolled integer (`1001`; not `01001` or `+1001`), and the user variable must equal the enrolled account byte for byte |
+| I-B5-2 | A3.2 item 4 does not say the pidfd process must be the `SO_PEERCRED` pid. The model does not carry a pidfd pid and does not compare it. Binding the peer further (for example its start time) is the open RQ-1 |
+| I-B5-3 | The item 6 policy flag is an input established only by A3.3 qualification. This crate never derives it, and an absent flag refuses |
+| I-B5-4 | §5.2 permissions such as "0755" are exact permission bits including set-id and sticky bits (`st_mode & 0o7777`), as in B4 W5. Any set-id or sticky bit therefore refuses |
+| I-B5-5 | Type requirements: the broker and compatibility record are regular files (stated). `enrollment.json` must be a regular file because it is read through a no-follow open of a fixed data location (OD-06 §4.3 item 2). The configuration, compatibility and state locations must be directories (the rows name directories). The invocation rule's type is not constrained beyond owner, mode and protected parent, because §5.2 names no type and no file name for it |
+| I-B5-6 | C1a artifact set: the §5.2 rows above. B and `B/workloads` are §5.6.3 (W1–W5, B4). The journal, claim and tombstone files are the protected store (WP4). The state location's filesystem type is F2 (B4) |
+| I-B5-7 | `check_broker_self_digest` and `check_compatibility_integrity` implement §5.4 agreements that OD-06 places at CREATE step C7, not in C1a. Placing them is WP4 |
+
+### 16.5 Test evidence
+
+| Run | Portable crate | B4 Linux crate (unchanged; built against the changed portable crate) |
+|---|---|---|
+| WSL Ubuntu, rustc/cargo 1.93.1 | **122/122** (107 existing + 15 B5), 0 warnings; debug and release builds | **34/34**, 1 ignored, 0 warnings |
+| WP2 VM, Debian 13, rustc/cargo 1.85.1+dfsg1-1+deb13u1, as `qarunner` (uid 1001), instance `wp2-r1-b5-1` | **122/122**, 0 warnings; debug and release builds | **34/34**, 1 ignored, 0 warnings. RESULT PASS; snapshot unchanged; no network device |
+
+The 15 B5 tests cover:
+- acceptance of a consistent observation, with a dataless result;
+- A3.2 items 1–6, including every A3 negative vector that can be expressed as data:
+  - spoofed environment values;
+  - a direct root invocation;
+  - fd 0 or fd 1 as a pipe, regular file, character device (tty, pty or `/dev/null`), block device, directory or symlink;
+  - other socket domains and types;
+  - different peers;
+  - pid ≤ 1;
+  - a socket from another uid;
+  - a non-enrolled caller;
+  - a dead pidfd;
+  - a peer whose real or effective uid differs, as in another user namespace;
+  - an unqualified policy;
+- every missing observation (14 cases);
+- the order of the A3.2 items;
+- the §5.2 table rows;
+- artifact acceptance and 23 refusal cases, including missing, duplicated and absent components;
+- the broker self-digest and the B1 binding order;
+- the C1a composition order;
+- a source scan showing that no B5 module defines an authentication or authority result.
+
+Ten targeted mutants were each killed by the intended test:
+- pid > 1 weakened;
+- peer equality removed;
+- the fd 1 identity check removed;
+- a missing pidfd treated as a pass;
+- the user check removed;
+- an absent policy flag treated as a pass;
+- the mode masked to 0o777;
+- the file-capability check removed;
+- duplicate observations allowed;
+- the C1a order swapped.
+
+The A3 negative vectors that need a real process, socket or `sudo` configuration remain runtime obligations (§16.7):
+- `sudo -E` and any option;
+- a relaying `use_pty` or I/O log;
+- passing a socket with `SCM_RIGHTS`;
+- user-namespace mapping as a live effect;
+- the rule that every refusal happens before any protected-store read or write.
+
+### 16.6 Invariants
+
+- The dependency budget is unchanged: `Cargo.toml`, `Cargo.lock` and `vendor/` are untouched, and the lock still holds only `hmac-sha256` 1.1.15.
+- The B4 Linux crate is unchanged.
+- The crate-wide portability guard (no OS, process, filesystem, environment, network, FFI, `unsafe` or `sudo`/`systemd`/`dbus` token) applies to the new modules unchanged; its exemptions were not extended.
+- No binary, no runtime integration, no kernel-backed observation and no privileged operation.
+- No result type represents authentication or authority (`b5_sources_define_no_authentication_or_authority_result`).
+- Product (`scripts/ai`), npm package (`files` list) and demo are unchanged.
+- **Execute DISABLED.**
+
+### 16.7 Updated WP3 readiness (after B5)
+
+| WP3 / deferred item | Status after B5 |
+|---|---|
+| #4 C1a integrity gate | **Data part done (B5):** §5.2 artifact integrity rules and the C1a order over synthetic observations; enrollment and compatibility schema (B1). **OPEN:** observing the live artifacts (descriptor-opened, no-follow fstat, file capability, ancestors and libraries), the runtime placement as the first step of P1 and as R1a |
+| #5 A3 caller authentication | **Data part done (B5):** A3.2 items 1–6 over synthetic observations. **OPEN:** kernel observation (`fstat` of fd 0/1, `SO_DOMAIN`/`SO_TYPE`, `SO_PEERCRED`, `SO_PEERPIDFD` and pidfd liveness/uids, the environment), C1a/R1a placement, RQ-1 |
+| #6 A3 negative vectors on the VM | OPEN (runtime and A3.3 qualification) |
+| #7 Enrollment/compatibility (§5.4) | Data part done (B1); **broker self-digest agreement done as data (B5)**. **OPEN:** computing the installed broker digest, live builds equal qualification, reading the fixed files, C7 placement |
+| D-02 | **PARTIAL:** portable data models and policy checks done (B5); runtime part OPEN (WP4) |
+| D-04, D-05, D-06b, D-07..D-13, D-15, L1, OQ-1, RQ-7, L2–L7, K-1, I1–I5, Q1–Q7, R-3, O-B4-P1..P5, AC-OQ2-07, PQ-OQ2-1 | OPEN, unchanged |
+| F-B4-01 | Accepted for development scope only (B4 lifecycle record in `native/qa-agent-controller-v1-linux/B4-EVIDENCE.md`). The trusted build-host compiler, wrapper, executable search path and environment remain required. No risk waiver and no reproducible-build certification |
+
+Full WP3 is INCOMPLETE. No authentication, runtime qualification, execution activation or release approval is claimed.
+
+### 16.8 Engineering-check crosswalk (B5)
+
+| AC | Evidence |
+|---|---|
+| AC-B5-01 | The base above, verified locally and on the remote before work |
+| AC-B5-02 | §16.3 maps every code to its quoted OD-06 or A3 text. The interpretations are §16.4 (for review) |
+| AC-B5-03 | B5-04: the B1 `Enrollment`/`Caller`, `CompatibilityRecord` and `check_enrollment_binding` are reused, and the tests use the B1 vectors |
+| AC-B5-04 | Every observed field is `Option`, and an absent one refuses. The 14 caller cases and the artifact cases cover missing, inconsistent and invalid observations, and mutants show that treating absence as a pass is caught |
+| AC-B5-05 | `SyntheticConsistency` is a dataless marker accepted by no API; the source scan finds no authentication or authority result type; the module documentation says so |
+| AC-B5-06 | 15/15 B5 tests on WSL and on Debian |
+| AC-B5-07 | The 107 existing portable tests and the 34 Linux tests pass on WSL and on Debian |
+| AC-B5-08 | Debug and release builds and tests `--locked --offline` with WSL 1.93.1 and Debian 1.85.1 |
+| AC-B5-09 | Lock, manifest and vendor directory unchanged; the portability guard's lock assertion passes |
+| AC-B5-10 | Data-only modules under the portability guard; no binary; the Debian run as the unprivileged runner |
+| AC-B5-11 | §16.7, with the outstanding obligations preserved |
+| AC-B5-12 | Only `native/qa-agent-controller-v1/` changed; Execute DISABLED |
+
+### 16.9 Delivery record (OD-R1-STAGE5-WP3-B-NEXT-5-DELIVERY)
+
+- The six implementation and test files (`src/caller.rs`, `src/error.rs`, `src/integrity.rs`, `src/lib.rs`, `src/observation.rs`, `tests/b5_policy.rs`) are byte-identical to the tested candidate manifest `2afe6f02`.
+- This file differs from that manifest by documentation only: the F-B4-01 status in §16.7 is corrected from "OPEN" to its recorded B4 disposition, and this §16.9 is added.
+- No implementation, test, vector, dependency, B4 or contract change. The tested results in §16.5 are reused, not rerun.
