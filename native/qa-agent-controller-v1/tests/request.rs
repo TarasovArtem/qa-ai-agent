@@ -4,6 +4,11 @@ use common::*;
 use qa_agent_controller_v1::json::Value;
 use qa_agent_controller_v1::request::{parse_request, validate_request, Request};
 
+/// B7A FA-5: Stage 4 root-identity-v1 digest of
+/// (`/srv/qa-workspace/project`, dev `2049`, ino `0`), computed independently
+/// by stage4-principal.rootDigest (JS) and root_identity::digest (Rust).
+const INO0_ROOT_H: &str = "sha256:449c906e120aaec08df4c4585a1d024ebde66c45c8e8fd9e193dcb601b514e1d";
+
 fn refuse(v: &Value) -> &'static str {
     parse_request(&bytes(v)).expect_err("must refuse").code
 }
@@ -65,7 +70,13 @@ fn root_identity_grammar() {
     for bad in ["", "01", "-1", "1.0", "123456789012345678901"] {
         assert_eq!(refuse(&with(&v, &["root", "dev"], s(bad))), "SCHEMA_GRAMMAR", "{bad:?}");
     }
-    assert!(parse_request(&bytes(&with(&v, &["root", "ino"], s("0")))).is_ok());
+    // B7A FA-5: ino "0" is grammatically valid; the record carries the Stage 4
+    // root-identity-v1 digest of (path, dev, ino "0"), computed independently
+    // by stage4-principal.rootDigest (JS) and root_identity::digest (Rust).
+    let ino0 = with(&with(&v, &["root", "ino"], s("0")), &["root", "digest"], s(INO0_ROOT_H));
+    assert!(parse_request(&bytes(&ino0)).is_ok());
+    // The same change without the matching digest is refused by D-04a.
+    assert_eq!(refuse(&with(&v, &["root", "ino"], s("0"))), "ROOT_IDENTITY_MISMATCH");
     assert_eq!(refuse(&with(&v, &["root", "digest"], s(&h('A')))), "SCHEMA_GRAMMAR");
 }
 
@@ -228,7 +239,23 @@ fn input_limits_exact_boundaries() {
     let max_count: Vec<Value> = (0..32).map(|i| env(&format!("SUT_V{i:02}"), "")).collect();
     assert!(env_ok(max_count).is_ok());
     assert!(env_ok(vec![env(&format!("SUT_{}", "A".repeat(60)), "x")]).is_ok()); // 64-byte name
+    // B7A FA-8: the path/dev length-limit records are resealed with their
+    // Stage 4 root-identity-v1 digest so only the length rule is exercised.
+    let resealed = |field: &str, value: &str| {
+        let changed = with(&v, &["root", field], s(value));
+        let field_of = |k: &str| match changed.get("root").and_then(|r| r.get(k)) {
+            Some(Value::Str(x)) => x.clone(),
+            _ => panic!("root field {k}"),
+        };
+        let root = qa_agent_controller_v1::request::Root {
+            path: field_of("path"),
+            dev: field_of("dev"),
+            ino: field_of("ino"),
+            digest: String::new(),
+        };
+        with(&changed, &["root", "digest"], s(&qa_agent_controller_v1::root_identity::digest(&root).unwrap()))
+    };
     let root_at = format!("/{}", "a".repeat(4095));
-    assert!(validate_request(&with(&v, &["root", "path"], s(&root_at))).is_ok());
-    assert!(validate_request(&with(&v, &["root", "dev"], s(&"9".repeat(20)))).is_ok());
+    assert!(validate_request(&resealed("path", &root_at)).is_ok());
+    assert!(validate_request(&resealed("dev", &"9".repeat(20))).is_ok());
 }

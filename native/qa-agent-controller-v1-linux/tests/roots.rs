@@ -53,6 +53,48 @@ fn m3_and_m4_positive_on_a_scratch_tree() {
     assert_eq!(roots::m4(&r, &wrong_dev, &w).unwrap_err().code, "IDENTITY_MISMATCH");
 }
 
+/// D-04b (WP3-B B7A): live root identity on a runner-owned scratch tree.
+#[test]
+fn live_root_identity_d04b() {
+    use qa_agent_controller_v1::root_identity;
+    let base = scratch("d04b");
+    std::fs::create_dir_all(base.join("w/a/b")).unwrap();
+    let wp = base.join("w");
+    let w = roots::observe_workspace(s(&wp)).unwrap();
+    let r = roots::m3_walk(&w, &["a", "b"]).unwrap();
+    let walked = format!("{}/a/b", s(&wp));
+    let mut claimed = Root {
+        path: walked.clone(),
+        dev: r.meta().dev().to_string(),
+        ino: r.meta().ino().to_string(),
+        digest: String::new(),
+    };
+    claimed.digest = root_identity::digest(&claimed).unwrap();
+    assert!(roots::live_root_identity(&r, &walked, &claimed).is_ok());
+    let rc = |c: &Root, walked: &str| {
+        let e = roots::live_root_identity(&r, walked, c).unwrap_err();
+        assert_eq!(e.check, Check::RootIdentity);
+        e.code
+    };
+    // A stale or foreign digest.
+    let stale = Root { digest: format!("sha256:{}", "0".repeat(64)), ..claimed.clone() };
+    assert_eq!(rc(&stale, &walked), "ROOT_IDENTITY_MISMATCH");
+    // The claimed path is not the walked path (the walk reached R by another
+    // path), even with a digest consistent with the claimed record.
+    let mut other_path = Root { path: format!("{}/a/c", s(&wp)), ..claimed.clone() };
+    other_path.digest = root_identity::digest(&other_path).unwrap();
+    assert_eq!(rc(&other_path, &walked), "ROOT_PATH_MISMATCH");
+    // The claimed dev/ino are not R's live dev/ino, even with a consistent digest.
+    for (dev, ino) in [(r.meta().dev() + 1, r.meta().ino()), (r.meta().dev(), r.meta().ino() + 1)] {
+        let mut c = Root { dev: dev.to_string(), ino: ino.to_string(), ..claimed.clone() };
+        c.digest = root_identity::digest(&c).unwrap();
+        assert_eq!(rc(&c, &walked), "ROOT_DEV_INO_MISMATCH");
+    }
+    // A different directory reached by the walk does not carry R's identity.
+    let a = roots::m3_walk(&w, &["a"]).unwrap();
+    assert_eq!(roots::live_root_identity(&a, &walked, &claimed).unwrap_err().code, "ROOT_DEV_INO_MISMATCH");
+}
+
 #[test]
 fn m3_negative_vectors() {
     let base = scratch("m3neg");

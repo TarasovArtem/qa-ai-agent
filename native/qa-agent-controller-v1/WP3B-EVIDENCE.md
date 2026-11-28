@@ -695,3 +695,174 @@ Full WP3 is INCOMPLETE. No authentication, runtime qualification, execution acti
 - B7-A root identity consistency is a proposed next slice only; no implementation authority issued. Original B7 criteria remain proposed, not accepted as met. Other B7 portions remain blocked or outstanding.
 - WP4 entry NOT MET; E1–E8 remain subject to their applicable dispositions and separate authority. D-02 PARTIAL; D-03/D-04 runtime and all other deferred obligations remain OPEN. OQ-2 overall OPEN, AC-OQ2-07 and PQ-OQ2-1 OPEN. F-B4-01 and F-B4-02 retain development-scope dispositions.
 - Full WP3 INCOMPLETE; WP4–WP9 NOT AUTHORIZED; Execute DISABLED.
+
+## 19. Slice B7A: D-04a/D-04b root-identity consistency (OD-R1-STAGE5-WP3-B-NEXT-7A)
+
+| Item | Value |
+|---|---|
+| Authority | `OD-R1-STAGE5-WP3-B-NEXT-7A-IMPLEMENTATION` (APPROVED); D-04 split PO-X5 (§18) |
+| Base | `main` 8bc5e513bcce4cba94afd1b84f9c5fc305de919a, tree 01f50afcd30a70f089784ecd94824c69104ba837 |
+| Inputs | OD-06 §4.2 ("digest=H matching Stage 4 root-identity-v1"), §5.5, §8.1 item 6; Stage 4 root-identity-v1 (`root_identity`, B2); PO-B2-2; B4 §5.5 walk |
+| Status | Development implementation. No authentication, runtime integration, qualification or execute change. **Execute DISABLED** |
+
+### 19.1 Scope (as issued)
+
+```text
+B7A-01: D-04a request root-identity consistency.
+B7A-02: D-04a enrollment root-identity consistency.
+B7A-03: D-04b defensive live root-identity consistency.
+B7A-04: Necessary, individually documented regression
+        fixture amendments.
+B7A-05: Unprivileged development verification.
+B7A-06: Evidence and readiness records.
+```
+
+| Item | Delivered |
+|---|---|
+| B7A-01 | `request::validate_request` calls the approved `root_identity::verify` on the CREATE root **after every existing schema rule**. RECONCILE has no root and is unaffected |
+| B7A-02 | `enrollment::validate_enrollment` calls `root_identity::verify` on every `roots[].root`, after every existing schema, placement and overlap rule |
+| B7A-03 | Linux crate `roots::live_root_identity(dR, walked_path, claimed)`: the claimed path is the walked path; the claimed dev and ino are dR's live values; the claimed digest equals root-identity-v1 of (walked path, live dev, live ino). `root_procedure` applies it to every enrolled root right after M4. New refusal clause `Check::RootIdentity` |
+| B7A-04 | FA-1..FA-9 (§19.3) |
+| B7A-05 | WSL and the WP2 VM as the runner (§19.4) |
+| B7A-06 | This section |
+
+### 19.2 Acceptance criteria (immutable, as issued)
+
+```text
+AC-B7A-01: Exact baseline verified.
+AC-B7A-02: D-04a root-identity consistency is enforced
+in request validation using the existing approved
+root-identity model.
+AC-B7A-03: D-04a root-identity consistency is enforced
+in enrollment validation using the same governing rules.
+AC-B7A-04: D-04b live root identity is assessed against
+the existing approved identity and filesystem requirements.
+AC-B7A-05: Missing, inconsistent or unavailable identity
+evidence cannot establish successful consistency.
+AC-B7A-06: Existing canonical formats, digest algorithms,
+dependency budget and unrelated validation behavior
+remain unchanged.
+AC-B7A-07: Applicable synthetic and unprivileged
+development tests pass.
+AC-B7A-08: Existing 122 portable and 34 Linux regression
+tests pass; every necessary fixture amendment is
+individually identified, authorized and documented.
+AC-B7A-09: WSL and Debian Rust 1.85.1 builds pass using
+the approved offline dependency set.
+AC-B7A-10: No authentication mechanism, execution authority,
+broker binary, privileged operation or VM change is added.
+AC-B7A-11: Evidence and readiness records distinguish
+development acceptance from runtime integration
+and qualification.
+AC-B7A-12: D-04c and all other outstanding obligations
+remain OPEN; product, npm package and demo unchanged;
+Execute DISABLED.
+```
+
+### 19.3 Regression fixture amendments (B7A-04; each necessary, individually identified)
+
+Each amendment exists only because a fixture carried a placeholder digest, or deliberately changed a root's path, dev or ino for an unrelated rule. That was valid under the former format-only check and is now refused by D-04a. No assertion about any other rule was removed or weakened.
+
+**Independent digest values.** Every literal value inserted was computed independently by the repository's Stage 4 JavaScript (`scripts/ai/cli/stage4-principal.js` `rootDigest`, Node 22.23.3) and by `root_identity::digest`, and the two agree. In each run the JavaScript first reproduced the published Stage 4 golden `sha256:23082e5b…`.
+
+| ID | File | Change | Why necessary |
+|---|---|---|---|
+| FA-1 | `tests/vectors/b1-enrollment.json` | `roots[0].root.digest`: placeholder `sha256:6666…6666` → `sha256:b6aaf1898a7b339232d349409e48c51f63acbce91c1e0f6f389403fbb1872745` (JS = Rust = the existing B2 JS vector `b2-root.h`) | The placeholder is not this record's root identity. B1 profile and compatibility digests do not cover the root, so they are unchanged |
+| FA-2 | `tests/common/mod.rs` `valid_create()` | `root.digest`: placeholder `h('a')` → `sha256:ad56c9f7901f93cc481cf0bdb600fef1fc32d7a901d6bf64f707a5dc97c66cb9` (JS = Rust) | Shared CREATE fixture |
+| FA-3 | `tests/b1_common/mod.rs` | New helper `reseal_root`, which recomputes a root record's digest with the approved function (same approach as B2 `binding.rs` `root_value`) | Lets fixtures that move a root stay internally consistent |
+| FA-4 | `tests/enrollment.rs` | `with_workspace`, `root_at` and the `root_path` closure reseal the root they move or create | Their tests check workspace, placement, overlap and count rules, not identity. Refusal cases are unchanged, because those rules run first |
+| FA-5 | `tests/request.rs` `root_identity_grammar` | The ino-`0` acceptance case carries its digest `sha256:449c906e120aaec08df4c4585a1d024ebde66c45c8e8fd9e193dcb601b514e1d` (JS = Rust). **Added:** the same change without the digest is refused (`ROOT_IDENTITY_MISMATCH`) | Grammar acceptance of ino `0` is preserved |
+| FA-6 | `tests/binding.rs` `request_agreement` | The tampered-root-digest case is asserted on `validate_request` (same kind and code, `RootIdentity`/`ROOT_IDENTITY_MISMATCH`). **C1 (ARCH-B7A-01):** the direct B2 assertion is restored: a validly parsed `CreateRequest` whose root digest is then altered in memory is refused by `check_request_agreement` itself with the same kind and code | The refusal now also happens one layer earlier. The B2 agreement's own root-identity check stays directly covered |
+| FA-7 | `tests/binding.rs` `enrollment_agreement` | "Not enrolled" now uses a different, internally consistent root identity (ino `262146`, resealed) instead of FA-1's former placeholder | The B2 test relied on the placeholder to make the binding's root absent |
+| FA-8 | `tests/request.rs` `input_limits_exact_boundaries` | The 4096-byte path and 20-digit dev acceptance cases are resealed | They test length limits, not identity |
+| FA-9 | `tests/robustness_wire.rs` P0 oracle | Besides `Json` and `Schema`, the oracle also accepts exactly `RootIdentity`/`ROOT_IDENTITY_MISMATCH`, tallied separately | A random byte mutation inside `root.path`, `dev` or `ino` now produces this refusal. Any other kind or code still fails the oracle. Panics are still caught |
+
+### 19.4 Test evidence
+
+| Run | Portable crate | Linux crate |
+|---|---|---|
+| WSL, rustc/cargo 1.93.1 | **127/127** (122 existing, with FA-1..FA-9, + 5 B7A), 0 warnings | **35/35** (34 + 1 B7A), 1 ignored, 0 warnings |
+| WP2 VM, Debian 13, rustc/cargo 1.85.1+dfsg1-1+deb13u1, as `qarunner`, instance `wp2-r1-b7a-1` | **127/127**, 0 warnings; debug and release builds | **35/35**, 1 ignored, 0 warnings. RESULT PASS; snapshot unchanged; no network device; disk fully written |
+
+New tests:
+- `tests/b7a_root_identity.rs`:
+  - independent JS parity of every fixture digest;
+  - the request rule: each of path, dev and ino changed, and a foreign or placeholder digest;
+  - the request precedence of four pre-existing schema refusals, and RECONCILE unaffected;
+  - the enrollment rule, including a second root;
+  - the enrollment precedence of placement, device, grammar and qualification refusals.
+- Linux `tests/roots.rs` `live_root_identity_d04b`: positive on a scratch tree; stale digest; claimed path other than the walked path; claimed dev or ino other than live, each with a self-consistent digest; another walked directory.
+
+Targeted mutants:
+
+| Mutant | Killed by |
+|---|---|
+| Request check removed | `request_root_identity_is_enforced`, `request_agreement`, `root_identity_grammar` |
+| Enrollment check removed | `enrollment_root_identity_is_enforced` |
+| Only the first enrolled root checked | `enrollment_root_identity_is_enforced` |
+| Request check moved before the schema rules | `request_schema_refusals_keep_precedence` |
+| D-04b path check removed | `live_root_identity_d04b` |
+| D-04b dev/ino check removed | `live_root_identity_d04b` |
+| D-04b digest check removed | `live_root_identity_d04b` |
+| D-04b call removed from `root_procedure` | **Survives**; see F-B7A-01 |
+
+### 19.5 Interpretations for review
+
+| ID | Interpretation |
+|---|---|
+| I-B7A-1 | The D-04a check runs after every existing rule of the validator, so every pre-existing refusal keeps its code (AC-B7A-06). A record that passes every other rule and carries an inconsistent digest is refused |
+| I-B7A-2 | The refusal reuses the existing approved model error (`ErrorKind::RootIdentity`, `ROOT_IDENTITY_MISMATCH`). Mapping to public reasons stays D-12 (WP4) |
+| I-B7A-3 | D-04b's `rootPath` is the canonical path the §5.5 walk resolved (descriptor walk, no symlink, no mount crossing). That is the Stage 4 §17.2 "resolved native path" for a canonical root. dev and ino are the live `statx` values with the glibc `makedev` encoding (I-B4-5) |
+| I-B7A-4 | `root_procedure` applies D-04b to enrolled roots. The CREATE request root is bound to the enrolled root by the B2 agreements; integrating the request in intake is D-04c/WP4. `live_root_identity` accepts any claimed record for that use |
+
+### 19.6 Findings
+
+| ID | Finding | Disposition |
+|---|---|---|
+| F-B7A-01 | The D-04b call inside `root_procedure` cannot be exercised unprivileged. The procedure's positive path needs a root-owned W with a provisioned runner-owned root below it (O-B4-P4), so a mutant removing that call survives. The check itself is fully covered | Recorded. The wiring rests on review; positive procedure evidence stays WP4/WP7 under O-B4-P4 |
+
+### 19.7 Invariants
+
+- Canonical formats, the root-identity-v1 algorithm and domain, every other digest, the dependency budget (`Cargo.toml`, `Cargo.lock`, `vendor/` of both crates) and every unrelated validation rule are unchanged.
+- Golden vectors `b2-*`, `fp-*`, `crs1-*`, `b1-profile.h` and `b1-compatibility.h` are unchanged; only FA-1 changes a vector, the one placeholder value.
+- No authentication mechanism, execution authority, binary, privileged operation, VM change or new runtime capability. The B4 guard tests pass.
+- Product, npm package and demo are unchanged. **Execute DISABLED.**
+
+### 19.8 Readiness after B7A (development acceptance only)
+
+| Item | Status |
+|---|---|
+| D-04a | **Development implementation done** (request and enrollment validation). Runtime integration in intake order belongs to WP4 |
+| D-04b | **Development implementation done** (`live_root_identity`, procedure wiring). Positive procedure evidence over the real W is O-B4-P4 (WP4/WP7) |
+| D-04c | **OPEN**: broker reconstruction from fixed data (OD-06 §4.3 item 3) in WP4; client Stage 4 reconstruction (§8.1 items 1–7) in WP6 |
+| G5 | D-04a and D-04b development done; D-04c OPEN |
+| G1, G2, G3, G4, G6, G7 | Unchanged (§18): G1 BLOCKED in parts; G6 OPEN (Option 5c, no waiver); G7 PENDING |
+| All other deferred obligations (D-02 PARTIAL, D-03/D-05..D-13/D-15, OQ-1, OQ-2, RQ-1..RQ-7, L1–L7, I1–I5, K-1, R-3, Q1–Q7, O-B4-P1..P5, AC-OQ2-07, PQ-OQ2-1, D-10(b)) | OPEN, unchanged |
+
+Full WP3 is INCOMPLETE. No runtime integration, qualification, authentication, execution activation or release approval is claimed.
+
+### 19.9 Engineering-check crosswalk (B7A)
+
+| AC | Evidence |
+|---|---|
+| AC-B7A-01 | The base above, verified on the remote before work |
+| AC-B7A-02 | B7A-01 via `root_identity::verify` (B2 model); `request_root_identity_is_enforced` |
+| AC-B7A-03 | B7A-02, same function and rule; `enrollment_root_identity_is_enforced` |
+| AC-B7A-04 | B7A-03 against the B4 walk's dR (no-follow, no mount crossing, accepted `statx`); `live_root_identity_d04b` |
+| AC-B7A-05 | Path, dev/ino and digest each refuse independently. Live values come only from an accepted `statx` (missing fields refuse at `Meta::accept`). No fallback |
+| AC-B7A-06 | §19.7; precedence tests; mutant `req_check_first` killed |
+| AC-B7A-07 | 5 portable and 1 Linux new tests pass on WSL and Debian |
+| AC-B7A-08 | 122 and 34 existing tests pass; FA-1..FA-9 in §19.3 |
+| AC-B7A-09 | §19.4, `--locked --offline` on both hosts |
+| AC-B7A-10 | §19.7; guard tests; the Debian run as the unprivileged runner |
+| AC-B7A-11 | §19.8 separates development acceptance from runtime integration and qualification |
+| AC-B7A-12 | §19.8; Execute DISABLED |
+
+### 19.10 Corrective C1 (OD-R1-STAGE5-WP3-B-NEXT-7A-C1): ARCH-B7A-01
+
+| Item | Value |
+|---|---|
+| Finding | ARCH-B7A-01 (MINOR; AC-B7A-08): FA-6 moved the tampered-root assertion to `validate_request`, so the root-identity branch of the B2 `check_request_agreement` was no longer exercised directly |
+| Corrective | Test and evidence only. `tests/binding.rs` `request_agreement` keeps the FA-6 `validate_request` assertion, and adds a direct assertion: a validly parsed `CreateRequest` whose `root.digest` is altered in memory is refused by `check_request_agreement` with `RootIdentity`/`ROOT_IDENTITY_MISMATCH`. The FA-6 row in §19.3 is updated |
+| Verification | The portable `binding` suite and the full portable regression on WSL (rustc 1.93.1). A mutant removing `root_identity::verify` from `check_request_agreement` is detected by the restored assertion. No production code, Linux crate, fixture, vector, dependency or contract change, so the Linux and Debian results in §19.4 are reused |
+| Unchanged | AC-B7A-01..12, FA-1..FA-5 and FA-7..FA-9, I-B7A-1..4, F-B7A-01 (development-scope limitation), O-B4-P4 and D-04c OPEN, and every deferred obligation |

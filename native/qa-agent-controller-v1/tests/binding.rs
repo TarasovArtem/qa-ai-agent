@@ -294,10 +294,19 @@ fn request_agreement() {
     };
     let sub = |k: &str, new: Value| with(&r, &[P::K("subject"), P::K(k)], new);
     assert_eq!(refuse(&sub("bindingDigest", s(&h('9')))), (ErrorKind::Binding, "BINDING_REQUEST_DIGEST_MISMATCH"));
-    assert_eq!(
-        refuse(&with(&r, &[P::K("root"), P::K("digest")], s(&h('0')))),
-        (ErrorKind::RootIdentity, "ROOT_IDENTITY_MISMATCH")
-    );
+    // B7A FA-6: a request whose root digest does not match its own record is
+    // now refused by request validation itself (D-04a), with the same error,
+    // before any agreement check can run.
+    let tampered = with(&r, &[P::K("root"), P::K("digest")], s(&h('0')));
+    let e = validate_request(&tampered).unwrap_err();
+    assert_eq!((e.kind, e.code), (ErrorKind::RootIdentity, "ROOT_IDENTITY_MISMATCH"));
+    // B7A-C1 (ARCH-B7A-01): the B2 agreement keeps its own root-identity
+    // check, independent of request validation. A validly parsed request whose
+    // root digest is then altered in memory is refused by the agreement itself.
+    let mut altered = create(&r);
+    altered.root.digest = h('0');
+    let e = check_request_agreement(&b, &altered).unwrap_err();
+    assert_eq!((e.kind, e.code), (ErrorKind::RootIdentity, "ROOT_IDENTITY_MISMATCH"));
     assert_eq!(
         refuse(&with(&r, &[P::K("root")], root_value("/srv/qa-workspace/other", "65025", "7"))),
         (ErrorKind::Binding, "BINDING_REQUEST_ROOT_MISMATCH")
@@ -342,9 +351,10 @@ fn compatibility_record_agreement() {
 #[test]
 fn enrollment_agreement() {
     let b = parse_binding(BINDING).unwrap();
-    // The B1 vector's enrolled root carries a synthetic digest; enrolling the
-    // same root with its Stage 4 digest makes it the binding's root.
-    let enrolled = with(&enrollment(), &[P::K("roots"), P::I(0), P::K("root"), P::K("digest")], s(ROOT_H));
+    // B7A FA-1/FA-7: the B1 vector's enrolled root now carries its Stage 4
+    // digest (ROOT_H), so it is the binding's root as enrolled.
+    let enrolled = enrollment();
+    assert_eq!(get(&enrolled, &[P::K("roots"), P::I(0), P::K("root"), P::K("digest")]), &s(ROOT_H));
     let e = validate_enrollment(&enrolled).unwrap();
     assert_eq!(check_enrollment_agreement(&b, &e).unwrap().project_id, "qa-agent-demo");
 
@@ -352,7 +362,12 @@ fn enrollment_agreement() {
         let e = check_enrollment_agreement(b, &validate_enrollment(enrollment).unwrap()).unwrap_err();
         (e.kind, e.code)
     };
-    assert_eq!(refuse(&b, &enrollment()), (ErrorKind::Binding, "BINDING_ROOT_NOT_ENROLLED"));
+    // B7A FA-7: "not enrolled" previously relied on the vector's placeholder
+    // digest. It now uses a different, internally consistent root identity
+    // (another inode, resealed), so the binding's root is genuinely absent.
+    let other_root = with(&enrolled, &[P::K("roots"), P::I(0), P::K("root"), P::K("ino")], s("262146"));
+    let other_root = reseal_root(&other_root, &[P::K("roots"), P::I(0), P::K("root")]);
+    assert_eq!(refuse(&b, &other_root), (ErrorKind::Binding, "BINDING_ROOT_NOT_ENROLLED"));
     let other_project = with(&enrolled, &[P::K("roots"), P::I(0), P::K("projectId")], s("other-project"));
     assert_eq!(refuse(&b, &other_project), (ErrorKind::Binding, "BINDING_ENROLLED_PROJECT_MISMATCH"));
     let rebound = |doc: Value| parse_binding(&enc(&seal(&doc))).unwrap();

@@ -111,10 +111,12 @@ fn caller_rules() {
     }
 }
 
-/// Sets the workspace path and moves the single root below it.
+/// Sets the workspace path and moves the single root below it. B7A FA-4: the
+/// moved root is resealed so it keeps a consistent root-identity digest.
 fn with_workspace(v: &Value, path: &str) -> Value {
     let v = with(v, &[P::K("workspace"), P::K("path")], s(path));
-    with(&v, &r0(&[P::K("root"), P::K("path")]), s(&format!("{path}/demo")))
+    let v = with(&v, &r0(&[P::K("root"), P::K("path")]), s(&format!("{path}/demo")));
+    reseal_root(&v, &r0(&[P::K("root")]))
 }
 
 #[test]
@@ -158,10 +160,13 @@ fn system_and_account_home_directories_are_not_data_rules() {
     }
 }
 
+/// One `roots[]` entry at `path`/`ino`. B7A FA-4: resealed so it keeps a
+/// consistent root-identity digest.
 fn root_at(v: &Value, path: &str, ino: &str) -> Value {
     let r = get(v, &r0(&[])).clone();
     let r = with(&r, &[P::K("root"), P::K("path")], s(path));
-    with(&r, &[P::K("root"), P::K("ino")], s(ino))
+    let r = with(&r, &[P::K("root"), P::K("ino")], s(ino));
+    reseal_root(&r, &[P::K("root")])
 }
 
 fn with_roots(v: &Value, roots: Vec<Value>) -> Value {
@@ -171,7 +176,8 @@ fn with_roots(v: &Value, roots: Vec<Value>) -> Value {
 #[test]
 fn root_placement_and_overlap() {
     let v = enrollment();
-    let root_path = |p: &str| with(&v, &r0(&[P::K("root"), P::K("path")]), s(p));
+    // B7A FA-4: resealed so only the placement rule decides the outcome.
+    let root_path = |p: &str| reseal_root(&with(&v, &r0(&[P::K("root"), P::K("path")]), s(p)), &r0(&[P::K("root")]));
     for bad in ["/srv/other/demo", "/srv/qa-workspace", "/srv/qa-workspacex/demo", "/srv"] {
         assert_eq!(code(&root_path(bad)), "ENROLLMENT_ROOT_OUTSIDE_WORKSPACE", "{bad}");
     }

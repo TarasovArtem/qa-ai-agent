@@ -81,7 +81,10 @@ pub fn valid_create() -> Value {
                 ("path", s("/srv/qa-workspace/project")),
                 ("dev", s("2049")),
                 ("ino", s("131073")),
-                ("digest", s(&h('a'))),
+                // B7A FA-2: the Stage 4 root-identity-v1 digest of this record,
+                // computed independently by stage4-principal.rootDigest (JS)
+                // and root_identity::digest (Rust); was the placeholder h('a').
+                ("digest", s("sha256:ad56c9f7901f93cc481cf0bdb600fef1fc32d7a901d6bf64f707a5dc97c66cb9")),
             ]),
         ),
         (
