@@ -660,3 +660,15 @@ Full WP3 is INCOMPLETE. No authentication, runtime qualification, execution acti
 - The six implementation and test files (`src/caller.rs`, `src/error.rs`, `src/integrity.rs`, `src/lib.rs`, `src/observation.rs`, `tests/b5_policy.rs`) are byte-identical to the tested candidate manifest `2afe6f02`.
 - This file differs from that manifest by documentation only: the F-B4-01 status in §16.7 is corrected from "OPEN" to its recorded B4 disposition, and this §16.9 is added.
 - No implementation, test, vector, dependency, B4 or contract change. The tested results in §16.5 are reused, not rerun.
+
+## 17. B5 post-merge lifecycle record (2026-11-28)
+
+- PO authority: `OD-R1-STAGE5-WP3-B-NEXT-5-MERGE` and `OD-R1-STAGE5-WP3-B-NEXT-5-CLOSURE`.
+- [PR #296](https://github.com/TarasovArtem/qa-ai-agent/pull/296), reviewed HEAD `bf7562a483c0b7345a0102278287c85dadbf78c2`, reviewed TREE `e693cf9436210e5b0a15e48e56bc0cb68306640c`.
+- Standard two-parent merge `e2ff9713c5f0a7e40fea71c9144eafcc491e7886`; parents `db0fa40020e8c214249f932e61e69dcb80710181` and the reviewed HEAD. Merge tree equals reviewed tree.
+- Architecture and Security APPROVED on the reviewed HEAD, no confirmed findings; B5-01..06 and AC-B5-01..12 accepted within the data-only development scope. I-B5-1..7 accepted within that scope, without changing the governing contract.
+- Supplied regression evidence: WSL/Debian 122/122 portable tests and 34/34 Linux tests (one ignored); 10/10 targeted mutation checks. Reused, not rerun.
+- [Exact-head PR CI](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46164630220) 7/7 SUCCESS; [fresh automatic push-event CI on exact merge SHA](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46166291772) 7/7 SUCCESS. Merge topology and CI verified via GitHub; repository CI does not build the Rust crates.
+- B5 COMPLETE_ON_MAIN for the authorized data-only development slice only. D-02 remains PARTIAL. Synthetic consistency is not authentication or execution authority.
+- All runtime and qualification obligations in §16.7 retain their OPEN dispositions, including RQ-1, C1a/R1a placement, A3 qualification, C7 runtime integration and public reason mapping. F-B4-01 retains its accepted development-scope disposition and trusted build-environment requirements.
+- Full WP3 INCOMPLETE; further implementation and WP4–WP9 NOT AUTHORIZED; Execute DISABLED.
