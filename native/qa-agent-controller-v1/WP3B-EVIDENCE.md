@@ -878,3 +878,123 @@ Full WP3 is INCOMPLETE. No runtime integration, qualification, authentication, e
 - B7-A COMPLETE_ON_MAIN for the authorized development slice only. D-04a/b accepted within that scope; D-04c broker (WP4) and client (WP6) remain OPEN; D-04 and G5 PARTIAL.
 - F-B7A-01 accepted by Architecture and Security for development scope only; full-procedure evidence under O-B4-P4 remains OPEN. No waiver or qualification acceptance.
 - D-02 PARTIAL; G1–G4, G6 and G7 retain their dispositions, including G6 OPEN without waiver. All other deferred runtime and qualification obligations remain OPEN. Full WP3 INCOMPLETE; remaining B7 and WP4–WP9 NOT AUTHORIZED; Execute DISABLED.
+
+## 21. Slice B7B: §5.2 artifact metadata observation (OD-R1-STAGE5-WP3-B-NEXT-7B)
+
+| Item | Value |
+|---|---|
+| Authority | `OD-R1-STAGE5-WP3-B-NEXT-7B-IMPLEMENTATION` (APPROVED), under the final approved B7B design: C-1b (isolated Linux-side development observation type), C-2 (existing unambiguous requirements only; interpretation subject to review), C-3 (**DEFERRED** without waiver), C-4 (guard registration only), C-5 (metadata-only boundary) |
+| Base | `main` ed0af57688b1d9a2f8242729cdd467d49eb31a05, tree e9dc6d96f193f32dfdad865fa14e0e72148fa54a |
+| Inputs | OD-06 §5.2 table, §4.3 item 2, §8.2 ("Native/Node/broker ancestors root-owned/non-writable"); B4 `fsx` primitives; B5 `integrity` rules |
+| Status | Development observation only. **G3 PARTIAL.** NA-3 OPEN. No runtime integration, qualification or execute change. **Execute DISABLED** |
+
+### 21.1 Scope (B7B-01..06, final approved design)
+
+| Item | Delivered |
+|---|---|
+| B7B-01 | Observes the §5.2 type, owner, group, exact permission bits, and ancestor ownership and permissions of the fixed-path components (`ARTIFACT_RULES` paths) |
+| B7B-02 | `artifacts::observe_component_at` / `observe_fixed_artifacts` build B5 `ArtifactObservation` inputs. `check_development_observations` applies the **unchanged** B5 `check_artifacts`. An unobserved property stays `None`, so its row refuses |
+| B7B-03 | Reuses the B4 `fsx` primitives (`meta_at` no-follow beneath the parent descriptor; `Meta::accept`) and one **additive** `fsx::open_abs_dir_with_ancestors`, the same no-symlink walk from `/` that also returns every directory's metadata. The portable crate source and tests are **not modified** |
+| B7B-04 | C-1b: `DevelopmentArtifactObservation` is a Linux-side type whose fields can be read but not constructed outside the module. The B5 input keeps the portable crate's only provenance label (`Synthetic`); the label is never upgraded or presented as a trusted runtime fact. The result is the non-authoritative `SyntheticConsistency` |
+| B7B-05 | Unprivileged tests on WSL and the WP2 VM as the runner (§21.4) |
+| B7B-06 | This section |
+
+### 21.2 Acceptance criteria (mandatory, as issued)
+
+```text
+AC-B7B-01: Exact baseline verified.
+AC-B7B-02: Each implemented observation maps to an unambiguous OD-06 §5.2 row and property; every interpretation, including the protected-ancestor reading, is recorded separately for review.
+AC-B7B-03: Artifact observations use the accepted B4 descriptor primitives (descriptor-anchored, no symlink, accepted statx) and the B5 artifact rules unchanged; the portable crate source and tests are not modified.
+AC-B7B-04: A missing, unavailable or inconsistent observation, a symlink, a wrong type, owner, group or mode, or an undeterminable property yields refusal with no fallback.
+AC-B7B-05: Observations are held in a Linux-side type distinct from trusted runtime facts and from authority; no observation or check result grants authentication status, integrity acceptance for execution, or execution authority.
+AC-B7B-06: File capability (deferred), protected libraries (NA-3) and the invocation-rule location remain unobserved and cause the affected §5.2 rows to refuse; no requirement is narrowed.
+AC-B7B-07: Only statx metadata of the §5.2 fixed locations and their ancestors is observed; no file content, protected broker state, directory listing or extended attribute is read, and no trusted-loading enforcement, binary, process spawn by the crate, new unsafe code, privilege, namespace, mount, systemd or D-Bus capability is added.
+AC-B7B-08: Applicable synthetic and unprivileged observation tests pass on WSL and on the accepted WP2 VM as the runner account.
+AC-B7B-09: The existing 127 portable and 35 Linux regression tests pass; the only guard-test change registers the new module and is documented.
+AC-B7B-10: WSL and Debian Rust 1.85.1 builds pass with the approved offline dependency set; no dependency change.
+AC-B7B-11: Evidence and readiness records distinguish development observation from runtime integration and qualification, and preserve the NA-3, PO-X1, RQ-1, G6, D-02 and D-04 dispositions.
+AC-B7B-12: Product, npm package and demo unchanged; Execute DISABLED.
+```
+
+### 21.3 Normative mapping
+
+| §5.2 text | Observed property | How |
+|---|---|---|
+| "root:root" (every row) | `uid`, `gid` | No-follow `statx` of the entry beneath its parent directory descriptor |
+| Exact permissions (0755; 0700/0600; 0755/0644; 0700) | `mode` (`st_mode & 0o7777`, B5 I-B5-4) | Same |
+| "regular/non-symlink" (broker, record); the directory rows | `kind` (a symlink is reported as `Symlink`, never followed) | Same |
+| "protected ancestors" (broker, record) | `protected_ancestors` | Owner and permission bits of every directory from `/` to the parent, on the no-symlink walk (I-B7B-1) |
+| "no … file capability" | `file_capability` | **Not observed (C-3 deferred)**; the broker row refuses |
+| "protected … libraries" | `protected_libraries` | **Not observed (NA-3)**; the broker row refuses |
+| "sudoers.d exact rule" | — | **No fixed location in OD-06**; unobserved (`NO_FIXED_LOCATION`); the row refuses |
+
+The guard-test change (C-4) adds `artifacts.rs` to the pinned `src/` list in `tests/guard.rs`, and nothing else. The other guard tests (`unsafe` only in `sys`, `libc` only in `sys`, no forbidden identifiers, exact lock and vendor set) apply to the new module unchanged and pass.
+
+### 21.4 Test evidence
+
+| Run | Portable crate (unchanged) | Linux crate |
+|---|---|---|
+| WSL, rustc/cargo 1.93.1 | 127/127 (reused unchanged source; rerun in the VM run) | **42/42** (35 existing + 7 B7B), 1 ignored, 0 warnings |
+| WP2 VM, Debian 13, rustc/cargo 1.85.1+dfsg1-1+deb13u1, as `qarunner`, instance `wp2-r1-b7b-1` | **127/127**, 0 warnings | **42/42**, 1 ignored, 0 warnings. RESULT PASS; snapshot unchanged; no network device; disk fully written |
+
+New tests (`tests/artifacts.rs`):
+- `observer_records_only_statx_metadata`: observed values equal `symlink_metadata`; capability and libraries `None`.
+- `refusals_for_runner_owned_symlinked_mistyped_and_missing_components`: owner; symlink entry; directory instead of file; missing (`NOT_FOUND`); symlink in the ancestor walk (`SYMLINK`); non-canonical path.
+- `root_owned_stand_ins_pass_or_refuse_by_the_unchanged_b5_rules`: `/etc/passwd`, `/root` and `/usr/bin` pass their rows; wrong exact mode refuses.
+- `broker_row_refuses_while_file_capability_is_deferred`: a root:root 0755 regular stand-in, selected per host from candidates (on WSL `/usr/bin/env` is a symlink and is correctly skipped), refuses as `INTEGRITY_OBSERVATION_MISSING`. A synthetic capability answer still refuses, for NA-3.
+- `protected_ancestor_reading`: synthetic metadata, plus a real chain through world-writable `/tmp`.
+- `fixed_artifacts_are_observed_metadata_only_and_refused_when_absent`: the invocation rule has `NO_FIXED_LOCATION`, and the check refuses. On the VM, the state directory's own metadata is observed as root:root 0700 with protected ancestors; nothing inside it is read.
+- `observer_source_is_metadata_only_and_non_authoritative`: a source scan for read, list, extended-attribute and authority identifiers.
+
+Targeted mutants:
+
+| Mutant | Killed by |
+|---|---|
+| Ancestor owner check removed | `protected_ancestor_reading`, `observer_records_only_statx_metadata` |
+| Ancestor permission check removed | `protected_ancestor_reading` |
+| Empty ancestor chain accepted | `protected_ancestor_reading` |
+| Capability assumed absent | `broker_row_refuses_while_file_capability_is_deferred`, `observer_records_only_statx_metadata` |
+| Symlink reported as regular | `refusals_for_runner_owned_symlinked_mistyped_and_missing_components` |
+| Libraries assumed protected | `broker_row_refuses_while_file_capability_is_deferred`, `observer_records_only_statx_metadata` |
+
+### 21.5 Interpretations for review
+
+| ID | Interpretation |
+|---|---|
+| I-B7B-1 | "Protected ancestors" means every directory from `/` to the parent is owned by uid 0 and has no group or other write bit (OD-06 §8.2 "root-owned/non-writable"; the same reading as B4 M1 for W). The directory group is not constrained, and a sticky world-writable directory (for example `/tmp`) is not protected |
+| I-B7B-2 | The entry is observed with a no-follow `statx` beneath its parent's descriptor, so a symlinked entry is reported as `Symlink` and never followed; a symlink in an ancestor makes the walk fail |
+| I-B7B-3 | A failed or unavailable observation leaves the affected fields `None`. The unchanged B5 rule then refuses (`INTEGRITY_OBSERVATION_MISSING`) with no separate fallback. The fixed failure code is kept on the development type for diagnosis |
+| I-B7B-4 | Under C-1b the portable B5 input carries the portable crate's only provenance label. The Linux-side type, not the label, marks development observations, and nothing treats the result as authority |
+| I-B7B-5 | For the state location, only the directory entry's own `statx` metadata is observed (C-5, as F2 does); nothing inside it is opened, listed or read |
+
+### 21.6 Findings
+
+None confirmed. Design note: as C-1b intends, the B5 result type and input label remain the B5 names, and the development nature of the data is carried by `DevelopmentArtifactObservation` and this record.
+
+### 21.7 Readiness after B7B (development observation only)
+
+| Item | Status |
+|---|---|
+| G3 (live C1a integrity) | **PARTIAL.** Metadata observation of type, owner, group, mode and ancestors is done for the fixed-path components. OPEN: file capability (C-3, deferred, no waiver); protected libraries and lifetime-wide trusted loading (NA-3 L-1..L-5); invocation-rule location (contract gap); positive evidence on the real installed artifacts (broker D-13, configuration, record; WP4/WP7); C1a/R1a placement (WP4); protected-store files (WP4) |
+| G1, G2, G4, G5, G6, G7 | Unchanged: G1 BLOCKED in parts (PO-X1, RQ-1 outstanding); G5 and D-04 PARTIAL (D-04c OPEN); G6 OPEN (Option 5c, no waiver); G7 PENDING |
+| D-02 | PARTIAL, unchanged |
+| All other deferred obligations | OPEN, unchanged |
+
+Full WP3 is INCOMPLETE. No runtime integration, qualification, authentication, integrity acceptance for execution, execution activation or release approval is claimed.
+
+### 21.8 Engineering-check crosswalk (B7B)
+
+| AC | Evidence |
+|---|---|
+| AC-B7B-01 | The base above, verified on the remote before work |
+| AC-B7B-02 | §21.3; interpretations in §21.5 |
+| AC-B7B-03 | B4 `meta_at` and `Meta::accept`; additive `open_abs_dir_with_ancestors`; B5 rules called unchanged; portable source and tests untouched |
+| AC-B7B-04 | Refusal tests (owner, type, symlink, missing, ancestor symlink, non-canonical, mode) |
+| AC-B7B-05 | `DevelopmentArtifactObservation` (C-1b); non-authoritative result; source scan |
+| AC-B7B-06 | `broker_row_refuses_while_file_capability_is_deferred`; invocation rule `NO_FIXED_LOCATION` |
+| AC-B7B-07 | `observer_source_is_metadata_only_and_non_authoritative`; no `sys.rs` change; guard tests pass |
+| AC-B7B-08 | 7 new tests on WSL and Debian |
+| AC-B7B-09 | 127 and 35 existing tests pass; guard change registration only |
+| AC-B7B-10 | §21.4; no dependency change |
+| AC-B7B-11 | §21.7 |
+| AC-B7B-12 | Only the six allowed files changed; Execute DISABLED |

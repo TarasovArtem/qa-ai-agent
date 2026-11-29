@@ -35,7 +35,7 @@ fn src_layout_is_a_library_only() {
     let names: Vec<String> = src_files().into_iter().map(|(n, _)| n).collect();
     assert_eq!(
         names,
-        ["fsx.rs", "hostns.rs", "lib.rs", "mountinfo.rs", "refusal.rs", "roots.rs", "storage.rs", "sys.rs", "walk.rs"]
+        ["artifacts.rs", "fsx.rs", "hostns.rs", "lib.rs", "mountinfo.rs", "refusal.rs", "roots.rs", "storage.rs", "sys.rs", "walk.rs"]
     );
     for p in ["src/main.rs", "src/bin", "build.rs", "examples", "benches"] {
         assert!(!Path::new(CRATE).join(p).exists(), "{p} must not exist");
