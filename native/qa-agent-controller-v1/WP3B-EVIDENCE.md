@@ -998,3 +998,20 @@ Full WP3 is INCOMPLETE. No runtime integration, qualification, authentication, i
 | AC-B7B-10 | §21.4; no dependency change |
 | AC-B7B-11 | §21.7 |
 | AC-B7B-12 | Only the six allowed files changed; Execute DISABLED |
+
+## 22. B7-B post-merge lifecycle record (2026-11-29)
+
+**Disposition:** COMPLETE_ON_MAIN / POST-MERGE CERTIFIED — authorized development observation scope only. PO authorities: `OD-R1-STAGE5-WP3-B-NEXT-7B-MERGE` and `OD-R1-STAGE5-WP3-B-NEXT-7B-CLOSURE`.
+
+| Evidence | Verified identity / disposition |
+|---|---|
+| Implementation PR | [#301](https://github.com/TarasovArtem/qa-ai-agent/pull/301) |
+| Reviewed HEAD | `3b547926300013d4094547cc57cc6035e26f889e` |
+| Reviewed and merged TREE | `02472385f9cda3f29c38716df79461f1cf56c3f1` |
+| Merge | `6750f4826636e8f6e350de42c5e3546c0dd57886`; STANDARD_TWO_PARENT; first parent `ed0af57688b1d9a2f8242729cdd467d49eb31a05`, second parent reviewed HEAD |
+| Architecture / Security | ARCHITECTURE_APPROVED / SECURITY_APPROVED; B7B-01..06, AC-B7B-01..12 and I-B7B-1..5 accepted for the authorized development scope; no confirmed findings |
+| Exact-head CI | [46189807842](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46189807842), 7/7 SUCCESS |
+| Fresh automatic post-merge push CI | [46275030524](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46275030524), exact merge SHA, 7/7 SUCCESS |
+| Native evidence | Portable 127/127, Linux 42/42 plus one ignored, reported mutation verification 6/6; reused as reviewed, not rerun. GitHub CI does not build/test the Rust crates. |
+
+The metadata-only, non-authoritative development boundary remains unchanged. Section 21.7 and all earlier deferred obligations retain their dispositions. G3 PARTIAL; C-3 DEFERRED without waiver; NA-3 L-1..L-5, invocation-rule location, real installed-artifact evidence, C1a/R1a placement and protected-store integrity OPEN. G1 partly BLOCKED (PO-X1/RQ-1 outstanding); G2/G4 OPEN; D-02 and D-04/G5 PARTIAL; D-04c OPEN (WP4/WP6); G6 OPEN under Option 5c without waiver; G7 PENDING. D-10 PARTIAL; all outstanding evidence and qualification requirements remain open as recorded. No runtime authentication, execution-integrity acceptance, qualification, activation or release approval is claimed. Full WP3 INCOMPLETE; further implementation and WP4–WP9 NOT AUTHORIZED; Execute DISABLED; WIP = 1.
