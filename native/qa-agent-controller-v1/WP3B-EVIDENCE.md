@@ -1015,3 +1015,181 @@ Full WP3 is INCOMPLETE. No runtime integration, qualification, authentication, i
 | Native evidence | Portable 127/127, Linux 42/42 plus one ignored, reported mutation verification 6/6; reused as reviewed, not rerun. GitHub CI does not build/test the Rust crates. |
 
 The metadata-only, non-authoritative development boundary remains unchanged. Section 21.7 and all earlier deferred obligations retain their dispositions. G3 PARTIAL; C-3 DEFERRED without waiver; NA-3 L-1..L-5, invocation-rule location, real installed-artifact evidence, C1a/R1a placement and protected-store integrity OPEN. G1 partly BLOCKED (PO-X1/RQ-1 outstanding); G2/G4 OPEN; D-02 and D-04/G5 PARTIAL; D-04c OPEN (WP4/WP6); G6 OPEN under Option 5c without waiver; G7 PENDING. D-10 PARTIAL; all outstanding evidence and qualification requirements remain open as recorded. No runtime authentication, execution-integrity acceptance, qualification, activation or release approval is claimed. Full WP3 INCOMPLETE; further implementation and WP4–WP9 NOT AUTHORIZED; Execute DISABLED; WIP = 1.
+
+## 23. Slice B7C: artifact digest and §5.4 compatibility consistency (OD-R1-STAGE5-WP3-B-NEXT-7C)
+
+| Item | Value |
+|---|---|
+| Authority | `OD-R1-STAGE5-WP3-B-NEXT-7C-DESIGN-FINAL` and `OD-R1-STAGE5-WP3-B-NEXT-7C-IMPLEMENTATION` (both APPROVED). F-B7C-PRE-01 (inputs missing at the first issue) was resolved by the PO supplying the approved requirements |
+| Base | `main` bb53dd3c897b94ad8bba752da94f52a5cb77b8a7, tree 90b0d6fe089a40de426acc0c142aa46ab4b2577e |
+| Design | Tests and evidence only. Reuse the existing B1/B5 interfaces and digest algorithms; no new production interface; portable production source, Linux crate, existing tests and golden vectors unchanged; synthetic fixtures only; no runtime integration or live artifact acquisition |
+| Delta | `tests/b7c_compatibility.rs` (new, 9 tests, SHA-256 `5dbcf0d4c7050b93e6d56bc77aa1295027a53e0a5e1602a4bb37f6e02fcd1536`) and this section |
+| Status | Development evidence only. **G4 OPEN.** No authentication, trusted runtime fact, qualification or execution authority. **Execute DISABLED** |
+
+### 23.1 Scope (B7C-01..06, approved)
+
+| Item | Approved scope | Delivered |
+|---|---|---|
+| B7C-01 | Requirement-to-evidence mapping of applicable OD-06 §5.4 requirements | §23.4 |
+| B7C-02 | Digest consistency verification using predefined synthetic byte fixtures | Two fixed fixtures with digests computed outside the crate; published SHA-256 known answers; compatibility and profile digests recomputed from canonical bytes |
+| B7C-03 | Verification of existing compatibility agreement interfaces | `check_enrollment_binding`, `check_request_agreement` (B1); `check_broker_self_digest`, `check_compatibility_integrity` (B5), all unchanged |
+| B7C-04 | Verification of refusals for mismatching, malformed and missing mandatory data | §23.6 |
+| B7C-05 | Unprivileged development tests and baseline regression verification | §23.6 |
+| B7C-06 | Evidence record, acceptance crosswalk and G4 readiness update | This section; §23.9, §23.10 |
+
+### 23.2 Acceptance criteria (as issued)
+
+```text
+AC-B7C-01: Exact baseline commit and tree are verified before work.
+AC-B7C-02: Every delivered test and evidence claim maps to an applicable OD-06 requirement. No new normative interpretation is introduced.
+AC-B7C-03: Existing B1/B5 interfaces, SHA-256 algorithms, digest domains, canonical formats and golden vectors remain unchanged.
+AC-B7C-04: Synthetic consistency tests demonstrate refusal for applicable missing, malformed and mismatching required values without fallback.
+AC-B7C-05: Tests use synthetic data and predefined fixtures only. No result establishes authentication, trusted runtime facts, qualification or execution authority.
+AC-B7C-06: All outstanding live compatibility sources, grammars, comparisons and integration obligations remain OPEN. G4 is not declared complete.
+AC-B7C-07: No production code, runtime integration, privileged operation, executable capability or live artifact acquisition is introduced.
+AC-B7C-08: All new applicable B7C development tests pass on WSL and the accepted Debian WP2 VM as the unprivileged runner.
+AC-B7C-09: Existing 127 portable and 42 Linux regression tests pass. The existing ignored Linux test retains its disposition.
+AC-B7C-10: Both approved Rust toolchains remain supported. Dependency manifests, lockfiles and vendor trees are unchanged.
+AC-B7C-11: Evidence §23 records requirements, test results, limitations, acceptance crosswalk and unchanged deferred obligations.
+AC-B7C-12: Only the two authorized files change. Product, npm package and demo remain unchanged. Execute remains DISABLED.
+```
+
+### 23.3 STOP conditions (as issued) and outcome
+
+```text
+STOP-01: MAIN or TREE differs from the approved baseline.
+STOP-02: A production source or existing test change is required.
+STOP-03: A new public interface is required.
+STOP-04: A digest algorithm, domain, schema or golden vector change is required.
+STOP-05: A dependency or toolchain change is required.
+STOP-06: Access to real protected artifacts, privilege or runtime integration is required.
+STOP-07: A contradiction with the governing contract is identified.
+STOP-08: Completion requires an unresolved PO-X1, RQ-1 or PO-X4b decision.
+STOP-09: A regression failure or confirmed defect requires changes outside the authorized scope.
+STOP-10: The development-only and non-authoritative boundary cannot be preserved.
+```
+
+None triggered. The base was verified on the remote before work (STOP-01). The approved scope needed no production, existing-test, interface, digest, dependency, privilege or runtime change (STOP-02..06). Nothing contradicting OD-06 was found (STOP-07). One underspecified point is recorded as OPEN in §23.7 L-1 and was not resolved by B7C. The delivered scope needs no PO-X1, RQ-1 or PO-X4b decision; the live comparisons that do need them remain OPEN (STOP-08). There were no regression failures or confirmed defects (STOP-09), and every result is the non-authoritative `SyntheticConsistency` or a fixed-code refusal (STOP-10).
+
+### 23.4 Requirement-to-evidence mapping (OD-06 §5.4)
+
+| §5.4 requirement (contract text) | Existing interface | B7C evidence (`tests/b7c_compatibility.rs`) | Status |
+|---|---|---|---|
+| "One authoritative closed record … no list and no fallback entry" | `validate_compatibility_record`, `parse_compatibility_record` (B1) | `missing_and_malformed_mandatory_record_data_refuse` (each key missing; a list of records; concatenated records; duplicate key; truncated bytes) | Data rule evidenced. The fixed-path read is OPEN (live) |
+| Table: schemaVersion 1; product exactly {name, version}; contractVersion literal; brokerSha256 H; profileDigest H | Same (B1) | Same test (missing keys, null, uppercase or unprefixed digests); B1 `closed_record_schema` reused | Data rule evidenced |
+| "compatibilityDigest = H with domain "qa-ai-agent:execution-compatibility:v1:" over this record (§11.1 encoding)"; §11.1 "H = SHA-256 of ASCII domain prefix + canonical bytes" | `digest::h_domain`, `h_value`, `h_bytes` | `compatibility_and_profile_digests_are_domain_prefixed_sha256_of_canonical_bytes`: SHA-256 of prefix ‖ E(record) equals the golden B1 value; other or missing domains differ. `h_bytes_is_unchanged_sha256_on_published_known_answers`: FIPS 180-2 known answers | Evidenced, golden vectors unchanged |
+| profileDigest: "H of enrollment qualification (§5.2/§11.1 domain)" | `validate_qualification` (B1) | Same test: SHA-256 of the profile prefix ‖ E(qualification) equals the golden B1 value | Evidenced |
+| Broker validation: "canonical record bytes match enrollment compatibilityDigest" | `check_enrollment_binding` (B1) | `record_binding_is_checked_before_the_broker_digest_with_no_fallback`; `missing_and_malformed_mandatory_record_data_refuse` (enrollment side) | Data agreement evidenced. C7 placement OPEN |
+| "record contractVersion equals the compiled literal" | Record schema literal (B1) | B1 `closed_record_schema` (reused); no change | Data rule evidenced |
+| "brokerSha256 equals the digest the broker computes over its own fixed installed artifact (descriptor-opened, no-follow, §5.2 owner checks)" | `check_broker_self_digest`, `check_compatibility_integrity` (B5) | `broker_digest_agreement_on_synthetic_artifact_bytes`, `record_binding_is_checked_before_the_broker_digest_with_no_fallback`, `consistency_results_carry_no_data_or_authority` | **Comparison only, over synthetic fixtures.** The self-read of the installed artifact and the derivation over its bytes (L-1) are OPEN |
+| "profileDigest equals the digest recomputed over the current enrollment qualification" | `check_enrollment_binding` (B1) | `node_sha256_is_bound_only_through_the_profile_digest` (a nodeSha256 change makes the record stale; a fresh record agrees) | Data agreement evidenced |
+| "live host builds equal qualification" | None | None | **OPEN** (§23.5) |
+| "Then request contractVersion and subject.product.{name,version} must equal the record exactly" | `check_request_agreement` (B1), closed request schema | `request_carries_only_the_two_compared_values` | Data agreement evidenced |
+| "Never trusted from the request: broker digest, profile, qualification state, pair selection or any "compatible" assertion; request carries only the two compared values" | Closed request schema | Same test: `brokerSha256`, `profileDigest`, `compatibilityDigest` and `compatible` keys are refused | Evidenced for the request schema |
+| Authority and persistence (operator copy at install/upgrade/requalification); release approval of records; placement at C7 and never on RECONCILE; client advisory check | None in this crate | None | **OPEN** (WP4/WP6, release approval) |
+
+§11.1 and the §5.4 text are the only sources. Every row repeats existing B1/B5 behaviour; B7C adds no interpretation.
+
+### 23.5 Compatibility field dispositions (as approved)
+
+| Field | Disposition | B7C evidence |
+|---|---|---|
+| nodeSha256 | Synthetic consistency evidence only | Fixture digest accepted by the qualification grammar; bound through profileDigest; missing or malformed values refused |
+| brokerSha256 | Existing B5 agreement evidence only | `check_broker_self_digest` / `check_compatibility_integrity` over fixture digests |
+| osBuild / kernelBuild | OPEN pending accepted grammars | None |
+| sudoBuild / nodeVersion | BLOCKED pending source decisions | None |
+| systemdBuild | WP5 | None |
+| brokerBuild | WP8/WP4 | None |
+| All mandatory live comparisons | Outstanding | None |
+
+### 23.6 Test evidence
+
+| Run | Portable crate | Linux crate (unchanged) |
+|---|---|---|
+| WSL, rustc/cargo 1.93.1 | **136/136** (127 existing + 9 B7C), 0 warnings | **42/42**, 1 ignored, 0 warnings |
+| WP2 VM, Debian 13, kernel 6.12.118, rustc/cargo 1.85.1+dfsg1-1+deb13u1, as `qarunner` (uid 1001), instance `wp2-r1-b7c-2`, final candidate bytes | **136/136**, 0 warnings, debug and release builds `--locked --offline` | **42/42**, 1 ignored, 0 warnings. RESULT PASS; snapshot unchanged; no network device (`lo` only) |
+
+The ignored test is `real_browser_tree_walk_measurement` (`tests/walk.rs`), a B4 development measurement. Its disposition is unchanged, and PQ-OQ2-1 stays OPEN. An earlier VM run, `wp2-r1-b7c-1`, on the same tests before a doc-comment-only edit had identical results.
+
+New tests:
+- `h_bytes_is_unchanged_sha256_on_published_known_answers`: the FIPS 180-2 SHA-256 examples (empty, "abc", the 448-bit message) in the existing `sha256:` lowercase H format.
+- `synthetic_artifact_fixtures_have_independently_computed_digests`: the two predefined fixtures equal digests computed outside the crate (`sha256sum`): broker fixture `sha256:fb6a6715…214f54`, Node fixture `sha256:0b439524…e1cac7`. One-bit, truncated, extended, empty and cross-fixture variants differ.
+- `compatibility_and_profile_digests_are_domain_prefixed_sha256_of_canonical_bytes`: §5.4 and §11.1 over the unchanged B1 golden vectors.
+- `broker_digest_agreement_on_synthetic_artifact_bytes`:
+  - A coherent synthetic set passes.
+  - Mismatching artifact bytes refuse as `INTEGRITY_BROKER_DIGEST`.
+  - Ten malformed observed values refuse as `INTEGRITY_BROKER_DIGEST_FORMAT`: empty, unprefixed, uppercase, wrong algorithm label, short, long, trailing newline and leading space.
+- `record_binding_is_checked_before_the_broker_digest_with_no_fallback`:
+  - The enrollment binding refuses first (`COMPATIBILITY_DIGEST_MISMATCH`), even when the broker digest agrees.
+  - A record replaced after enrollment refuses.
+  - There is no second record or default.
+- `node_sha256_is_bound_only_through_the_profile_digest`: stale and fresh records; missing nodeSha256 (`SCHEMA_KEY_SET`) and malformed values (Enrollment `SCHEMA_GRAMMAR`/`SCHEMA_TYPE`).
+- `missing_and_malformed_mandatory_record_data_refuse`:
+  - Each mandatory record key is refused when missing (`SCHEMA_KEY_SET`).
+  - Malformed digests (`SCHEMA_GRAMMAR`) and null values (`SCHEMA_TYPE`) are refused.
+  - Lists of records are refused.
+  - Malformed bytes are refused as Json errors.
+  - A missing or malformed enrollment `compatibilityDigest` is refused.
+- `request_carries_only_the_two_compared_values`: product version mismatch; contract literal; refusal of broker digest, profile, compatibility digest and "compatible" keys in the request.
+- `consistency_results_carry_no_data_or_authority`: `SyntheticConsistency` is zero-sized; refusals carry only a fixed kind and code.
+
+Targeted mutants (operator-local copy, original source restored; each run `--no-fail-fast`):
+
+| Mutant | Killed by |
+|---|---|
+| M1 broker digest mismatch accepted | `broker_digest_agreement…`, `record_binding…`, `consistency_results…` |
+| M2 observed digest format unchecked | `broker_digest_agreement…` |
+| M3 broker digest checked before the binding | `record_binding…` |
+| M4 enrollment binding skipped | `record_binding…` |
+| M5 profileDigest comparison removed | `node_sha256_is_bound…` |
+| M6 uppercase hex accepted as H | `broker_digest_agreement…` |
+| M7 record digest under the profile domain | `compatibility_and_profile_digests…` |
+| M8 `h_bytes` with an extra prefix byte | six tests, including the known-answer test |
+| M9 record digest omitting brokerSha256 | `compatibility_and_profile_digests…`, `record_binding…` |
+
+9/9 killed. No mutant survived.
+
+### 23.7 Limitations
+
+- **L-1 (OPEN, not resolved by B7C).** §5.4 defines brokerSha256 as "H of the installed broker artifact bytes", and §11.1 defines H with an ASCII domain prefix. Neither names a domain for raw artifact bytes. The fixture digests are H-format test values from the existing `h_bytes` primitive, and the agreement checks compare H strings only. B7C adopts no derivation for the live broker or Node digest; that stays with the live self-digest work (G3/G4, WP4/WP8).
+- The fixtures are synthetic stand-ins and are not executables. No installed broker, Node, record or enrollment was read, and no live host build was observed or compared.
+- The B1 golden `brokerSha256` (`sha256:5…5`) remains a placeholder and is not an artifact digest.
+- No C7 placement, RECONCILE behaviour, client advisory check, operator installation or release approval is exercised.
+
+### 23.8 Findings
+
+None confirmed. L-1 is recorded OPEN as an underspecification for the live work, not as a defect in the delivered scope.
+
+### 23.9 Readiness after B7C (development evidence only)
+
+| Item | Status |
+|---|---|
+| G4 (live compatibility) | **OPEN.** Synthetic data agreements are evidenced: record schema and digest, enrollment binding, profile staleness, broker digest comparison, request agreement and request exclusion. OPEN: live sources and the derivation over artifact bytes (L-1); osBuild/kernelBuild grammars; sudoBuild/nodeVersion sources (BLOCKED); systemdBuild (WP5); brokerBuild (WP8/WP4); all mandatory live comparisons; C7 placement and integration (WP4); client check (WP6); release approval of records |
+| G1 | PARTIALLY BLOCKED (PO-X1, RQ-1 outstanding) |
+| G2 | OPEN |
+| G3 | PARTIAL (§21.7) |
+| G5 | PARTIAL; D-04c OPEN |
+| G6 | OPEN, no waiver |
+| G7 | PENDING |
+| D-02 / D-04 / D-10 | PARTIAL |
+| PO-X4b | Mandatory live comparisons preserved; unresolved sources and grammars OPEN |
+| All other deferred obligations | Unchanged |
+
+Full WP3 is INCOMPLETE and WP4–WP9 are NOT AUTHORIZED. No runtime integration, authentication, trusted runtime fact, qualification, execution activation or release approval is claimed. Execute is DISABLED.
+
+### 23.10 Acceptance crosswalk (B7C)
+
+| AC | Evidence |
+|---|---|
+| AC-B7C-01 | The base above, verified on the remote (`git ls-remote`) before the branch was created |
+| AC-B7C-02 | §23.4 (every test maps to §5.4 or §11.1 text); no interpretation adopted (L-1 left OPEN) |
+| AC-B7C-03 | No `src/`, vector, manifest or existing test change; golden B1 values reproduced; M7–M9 show the tests detect digest drift |
+| AC-B7C-04 | §23.6 refusal tests; binding-first order without fallback (M3, M4) |
+| AC-B7C-05 | Synthetic fixtures and B1 vectors only; `SyntheticConsistency` is zero-sized |
+| AC-B7C-06 | §23.5, §23.9: G4 OPEN |
+| AC-B7C-07 | Test file only; no `src/` change; no file read beyond test vectors compiled in; no process, privilege or network |
+| AC-B7C-08 | 9 new tests on WSL and on the WP2 VM as `qarunner` |
+| AC-B7C-09 | Portable 127 existing + 9; Linux 42, 1 ignored (unchanged disposition) |
+| AC-B7C-10 | 1.93.1 (WSL) and 1.85.1 (Debian) `--locked --offline`; `Cargo.toml`, `Cargo.lock` and `vendor/` unchanged |
+| AC-B7C-11 | This section |
+| AC-B7C-12 | Only the two allowed files changed; Execute DISABLED |
