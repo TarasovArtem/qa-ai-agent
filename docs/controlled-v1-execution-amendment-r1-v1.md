@@ -1035,3 +1035,19 @@ This is the file-byte rule for the listed fields, distinct from §11.1’s domai
 Existing trusted-source, ownership, protected-read, membership, bounds, comparison, recheck, requalification and fail-closed requirements remain mandatory. This clarification establishes no runtime integrity or qualification evidence.
 
 D9-1 resolves the B7C L-1 derivation question only upon normative enactment. D9-2..4 remain OPEN; `sudoBuild` source selection remains BLOCKED. Other SHA-256 fields outside the closed list are unchanged. NC-9 remains PARTIAL; NC-6..8 and all other outstanding obligations retain their dispositions. WP3 INCOMPLETE; G7 NOT READY; WP4–WP9 NOT AUTHORIZED; Execute DISABLED.
+
+## 27. D9-1 post-merge lifecycle record (2026-11-30)
+
+**Disposition:** MERGED / POST-MERGE CERTIFIED — normative clarification only. PO authorities: `OD-R1-STAGE5-WP3-D9-1-NORMATIVE-AMENDMENT-MERGE`, `OD-R1-STAGE5-WP3-D9-1-NORMATIVE-AMENDMENT-CLOSURE`.
+
+| Evidence | Verified identity / disposition |
+|---|---|
+| PR | [#307](https://github.com/TarasovArtem/qa-ai-agent/pull/307) |
+| Reviewed HEAD | `8503d343d733feab4067e99155c9c037c941a2c7` |
+| Reviewed and merged TREE | `bae327b4ada01aae672244f877f88d6a3b6dea10` |
+| Merge | `5a782f54760f79f5f1345b2543051364412c8661`; STANDARD_TWO_PARENT; first parent `9a35a8db7707803d482875ede7b73caeeb70617b`, second parent reviewed HEAD |
+| Independent review | NORMATIVE_DELTA_APPROVED; no confirmed findings (supplied report) |
+| Exact-head CI | [46467546826](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46467546826), 7/7 SUCCESS |
+| Fresh automatic post-merge push CI | [46504647878](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46504647878), exact merge SHA, 7/7 SUCCESS |
+
+Section 26 is enacted; candidate-only status is superseded. D9-1 and B7C L-1 normative derivation are resolved only for the closed field list. D9-2..4 OPEN; NC-9 PARTIAL; NC-6..8 OPEN; runtime acquisition, comparisons, integration and qualification remain outstanding. All other dispositions unchanged; no waiver, implementation, qualification or activation authority. WP3 INCOMPLETE; G7 NOT READY; WP4 entry NOT MET; WP4–WP9 NOT AUTHORIZED; Execute DISABLED; WIP = 1.

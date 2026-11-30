@@ -1228,3 +1228,16 @@ PO authorities: `OD-R1-STAGE5-WP3-FINAL-DISPOSITIONS-ACCEPTANCE`, `OD-R1-STAGE5-
 | E1–E8 | E1/E2/E6 NOT MET; E3/E7 PARTIAL; E4 REQUIRED, not asserted met; E5 SATISFIED FOR DEVELOPMENT ONLY; E8 NOT AUTHORIZED |
 
 All other dispositions, including PO-X1/RQ-1, C-3, NA-2/3/4, B7C L-1, D-04c, runtime and qualification requirements, remain unchanged. Full WP3 INCOMPLETE; WP4 entry NOT MET; further implementation and WP4–WP9 NOT AUTHORIZED; Execute DISABLED; WIP = 1. No waiver or qualification claim.
+
+## 26. D9-1 normative readiness record (2026-11-30)
+
+PO authority: `OD-R1-STAGE5-WP3-D9-1-NORMATIVE-AMENDMENT-CLOSURE`. [PR #307](https://github.com/TarasovArtem/qa-ai-agent/pull/307), merge `5a782f54760f79f5f1345b2543051364412c8661`, [automatic exact-merge push CI](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46504647878) 7/7 SUCCESS. See [normative lifecycle record](../../docs/controlled-v1-execution-amendment-r1-v1.md#27-d9-1-post-merge-lifecycle-record-2026-11-30).
+
+| Item | Current disposition |
+|---|---|
+| D9-1 / B7C L-1 | Normative derivation RESOLVED by enacted amendment §26, closed field list only; live acquisition and verification OPEN |
+| NC-9 | PARTIAL; D9-2..4 OPEN |
+| G4 | OPEN; live sources, grammars, mandatory comparisons, C7 integration, client check and release approval remain outstanding |
+| NC-6..8 / other gates | Unchanged; G7 NOT READY |
+
+Earlier B7C derivation status is historical to this extent only. Accepted development evidence and all runtime/security/qualification obligations remain unchanged; no waiver. WP3 INCOMPLETE; WP4 entry NOT MET; WP4–WP9 NOT AUTHORIZED; Execute DISABLED; WIP = 1.
