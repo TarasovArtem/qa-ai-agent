@@ -1193,3 +1193,20 @@ Full WP3 is INCOMPLETE and WP4–WP9 are NOT AUTHORIZED. No runtime integration,
 | AC-B7C-10 | 1.93.1 (WSL) and 1.85.1 (Debian) `--locked --offline`; `Cargo.toml`, `Cargo.lock` and `vendor/` unchanged |
 | AC-B7C-11 | This section |
 | AC-B7C-12 | Only the two allowed files changed; Execute DISABLED |
+
+## 24. B7-C post-merge lifecycle record (2026-11-30)
+
+**Disposition:** COMPLETE_ON_MAIN / POST-MERGE CERTIFIED — development evidence only. PO authorities: `OD-R1-STAGE5-WP3-B-NEXT-7C-MERGE` and `OD-R1-STAGE5-WP3-B-NEXT-7C-CLOSURE`.
+
+| Evidence | Verified identity / disposition |
+|---|---|
+| Implementation PR | [#303](https://github.com/TarasovArtem/qa-ai-agent/pull/303) |
+| Reviewed HEAD | `adf485bc6ab21d01561d24f2a02dc9b9b63b44de` |
+| Reviewed and merged TREE | `60d048bd45b998e49da6d4963fe21a2709045674` |
+| Merge | `99ddc05d40186b03f5f44bef6942ebaef440e9fe`; STANDARD_TWO_PARENT; first parent `bb53dd3c897b94ad8bba752da94f52a5cb77b8a7`, second parent reviewed HEAD |
+| Independent review | LIGHT_DELTA_APPROVED; AC-B7C-01..12 satisfied for development evidence only; no confirmed findings |
+| Exact-head CI | [46378473218](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46378473218), 7/7 SUCCESS |
+| Fresh automatic post-merge push CI | [46382915935](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46382915935), exact merge SHA, 7/7 SUCCESS |
+| Native evidence | Portable 136/136, Linux 42/42 plus one ignored, reported mutation verification 9/9; reused as reviewed, not rerun. GitHub CI does not build/test Rust crates. |
+
+Section 23.7 limitations and §23.9 readiness dispositions remain binding. B7C L-1 and G4 OPEN without waiver: live digest derivation, sources, grammars, mandatory comparisons, integration and release approval remain outstanding with their recorded owners. G1 partially BLOCKED; G2 OPEN; G3 PARTIAL; G5 PARTIAL; G6 OPEN without waiver; G7 PENDING. D-02, D-04 and D-10 PARTIAL; D-04c OPEN. All other deferred obligations remain unchanged. No production change, runtime authentication, execution-integrity acceptance, qualification, activation or release approval is claimed. Full WP3 INCOMPLETE; WP4–WP9 NOT AUTHORIZED; Execute DISABLED; WIP = 1.
