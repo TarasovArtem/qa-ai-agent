@@ -1021,3 +1021,17 @@ NC-6..9 remain OPEN: NA-2, NA-3, NA-4, live digest derivation and invocation-rul
 | Fresh automatic post-merge push CI | [46390767052](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46390767052), exact merge SHA, 7/7 SUCCESS |
 
 Section 24 is enacted; its candidate-only status is superseded by this lifecycle record. NC-6..9 and all other outstanding obligations remain OPEN or retain their existing dispositions. No waiver, implementation, qualification or activation authority is granted. WP3 INCOMPLETE; G7 NOT READY; WP4 entry NOT MET; WP4–WP9 NOT AUTHORIZED; Execute DISABLED; WIP = 1.
+
+## 26. D9-1 raw artifact byte digests (2026-11-30)
+
+Authority: `OD-R1-STAGE5-WP3-D9-1-DESIGN-ADOPTION` and `OD-R1-STAGE5-WP3-D9-1-NORMATIVE-AMENDMENT`. Option O1; Architecture and Security design approvals on baseline `9a35a8db7707803d482875ede7b73caeeb70617b` (tree `9b50c14f393112bef2a5aef70de21f8692167a70`). Normative upon separately authorized merge and certification.
+
+**Raw artifact byte digests — closed scope.** For `brokerSha256` (including its occurrence in `controller`), `qualification.nodeSha256`, `qualification.frameworkProfiles[].nativeSha256`, and each `od06-files-v1` file-entry `sha256` under §8.2/A2.1, including entries inherited by A2.3, let B be the complete exact file byte sequence obtained under the existing applicable acquisition requirements. The value is `"sha256:"` followed by the 64 lowercase hexadecimal characters representing SHA-256(B).
+
+No domain prefix, canonical serialization, path, version, size or metadata is included in this hash input. No file byte is normalized, omitted or added. The textual `sha256:` prefix is representation only.
+
+This is the file-byte rule for the listed fields, distinct from §11.1’s domain-prefixed canonical structured-record rule. All existing structured-record domains and encodings, A2.2 fingerprint aggregation, A2.3 `browserSha256` tree-digest semantics and Stage 4 digest definitions remain unchanged. `packageSha256` is excluded pending D9-2.
+
+Existing trusted-source, ownership, protected-read, membership, bounds, comparison, recheck, requalification and fail-closed requirements remain mandatory. This clarification establishes no runtime integrity or qualification evidence.
+
+D9-1 resolves the B7C L-1 derivation question only upon normative enactment. D9-2..4 remain OPEN; `sudoBuild` source selection remains BLOCKED. Other SHA-256 fields outside the closed list are unchanged. NC-9 remains PARTIAL; NC-6..8 and all other outstanding obligations retain their dispositions. WP3 INCOMPLETE; G7 NOT READY; WP4–WP9 NOT AUTHORIZED; Execute DISABLED.
