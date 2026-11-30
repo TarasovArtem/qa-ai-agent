@@ -681,11 +681,11 @@ Rationale for the options not selected (kept for the reviewers):
 |---|---|---|---|---|---|
 | WP1 | This amendment: delivery, exact-head CI, consolidated HEAVY Architecture + Security review (§9), correctives, PO merge, post-merge certification | Both reviews APPROVED on the exact head; PO merge; certification | HEAVY Arch + HEAVY Sec | Dispositions (done) | 2–4 wk |
 | WP2 | R1 VM and tuple on the PD-5 candidate: Debian 13 image provenance, partitions (W, state, B), accounts, Yama, sudoers, Node, Playwright/Chromium, Rust toolchain; loopback-only | Reproducible provisioning record; tuple builds captured; thick/non-CoW disk | Operator; Security spot-check | WP1 merged (or authorized in parallel) | 1–2 wk |
-| WP3 | Broker core (Rust): framing/strict parser + fuzzing (L1), C1a integrity and A3 authentication, enrollment/compatibility (§5.4), §5.5/§5.6 checks, fingerprint (A2) | Unit tests, fuzz evidence; A3 negative vectors pass on the VM | Architecture + Security code review | WP1, WP2 | 3–4 wk |
-| WP4 | Broker durable store: transactions, claims, tombstones, journal chain, recovery, Cases A–H, A5 RECONCILE semantics (A5.1 preservation, A5.3 incomplete ending), A6.2 consumption point, capacity bounds (L7) | Crash-injection tests at each S0–S6 row; torn-journal/replay vectors | Arch + Sec | WP3 | 2–3 wk |
+| WP3 | Broker core (Rust): framing/strict parser + fuzzing (L1), C1a integrity and A3 authentication (core development; integration and verification allocation in §24), enrollment/compatibility (§5.4), §5.5/§5.6 checks, fingerprint (A2) | Unit tests, accepted development fuzz evidence; WP3-assigned A3 negative vectors pass on the VM; remaining mandatory WP3 criteria and G7 acceptance (§24) | Architecture + Security code review | WP1, WP2 | 3–4 wk |
+| WP4 | Broker durable store: transactions, claims, tombstones, journal chain, recovery, Cases A–H, A5 RECONCILE semantics (A5.1 preservation, A5.3 incomplete ending), A6.2 consumption point, capacity bounds (L7); C1a/R1a/C7 integration and assigned A3 verification (§24) | Crash-injection tests at each S0–S6 row; torn-journal/replay vectors; assigned A3 verification and integration evidence (§24) | Arch + Sec | WP3 | 2–3 wk |
 | WP5 | Broker systemd control via sd-bus: closed property construction including A7, StartTransientUnit, readback, RefUnit, observation, stop/kill/empty proof (N5 anchor), P1S, workload mode, A6 classification | §12 lifecycle, kill, timeout, availability and A7 vectors (Q4–Q6) on the VM | Arch + Sec | WP4 | 3–4 wk |
 | WP6 | Client: `execution-applied-binding` (gate-free §8.1), fingerprint, broker client over stdio sockets, framing, JUnit result parsing (§9.3/§9.4), record v2, CLI/config (A4), still disabled | Existing suites unchanged; new unit and installed-package tests; TSB-F02 trigger FALSE confirmed; package-surface review | Arch + Sec; productization surface review | WP1 (WP3 interface) | 2–3 wk |
-| WP7 | Host qualification and adversarial campaign on the R1 VM: §12 C1–C5, Q1–Q6, L1–L7/I1–I5 dispositions; independent environment assessment (Q7) | Qualification evidence bound to the exact broker digest, product version and tuple; assessor ≠ author | Independent assessor; Security | WP5, WP6 | 2–4 wk |
+| WP7 | Host qualification and adversarial campaign on the R1 VM: §12 C1–C5, Q1–Q6 (including the complete A3 vector set under Q3), L1–L7/I1–I5 dispositions; independent environment assessment (Q7) | Qualification evidence bound to the exact broker digest, product version and tuple; assessor ≠ author; carried G6 disposition and evidence required (§24) | Independent assessor; Security | WP5, WP6 | 2–4 wk |
 | WP8 | Delivery: CI (Linux build/unit/fuzz; qualification evidence attached), reviews, merge, post-merge certification | Exact identities; CI green; reviews APPROVED | HEAVY per repository rules | WP7 | 1–2 wk |
 | WP9 | Separate activation decision, then R1 qualification runs (GC-1 × 3, GC-2 ≥ 2) on the release candidate | Activation OD; evidence per release-contract §5 | PO; release review | WP8 | ~1 wk (part of R1 release qualification) |
 
@@ -705,9 +705,9 @@ About **15–25 weeks** of calendar engineering time for the selected options (P
 
 | Item | Owner | Status |
 |---|---|---|
-| PD-2 final (A5/A6 normative) | Independent HEAVY Security | Pending review |
-| PD-3 final (A3 primitive, §7.2 wording) | Independent HEAVY Architecture + Security; Security owner per §5.1 | Pending review |
-| PD-6 final (Rust + D1) | Independent HEAVY Architecture | Pending review |
+| PD-2 final (A5/A6 normative) | Independent HEAVY Security | WP1 design review APPROVED (§13); runtime obligations unchanged |
+| PD-3 final (A3 primitive, §7.2 wording) | Independent HEAVY Architecture + Security; Security owner per §5.1 | WP1 design review APPROVED (§13); PO-X1/RQ-1 and runtime assurance remain outstanding |
+| PD-6 final (Rust + D1) | Independent HEAVY Architecture | WP1 design review APPROVED (§13); dependency budget and qualification obligations unchanged |
 | PD-5 hosting qualification (nested KVM in WSL2) | Independent assessor (Q7) | Pending qualification (WP7) |
 | RQ-1..RQ-7 | Reviewers | Open (§9) |
 | `qa-agent-demo` on the same VM (prerequisite 9) | PO | Proposed: yes |
@@ -965,3 +965,43 @@ No new interpretation is introduced; this records the approved I-B4-2 dispositio
 - **Tests:** `tests/walk.rs` `every_package_directory_is_mandatory`, plus a mutant that silently skips a missing tree, which that test kills. Passing on WSL and on the WP2 VM as the runner.
 - **Client side:** no client implementation of A2.1 exists in this repository yet. The client A2.1 walk is delivered with its own work package and must implement this rule.
 - **Still open:** D-06b, O-B4-P1..P5, AC-OQ2-07, PQ-OQ2-1 and every other deferred requirement. Execute DISABLED.
+
+## 24. WP3 normative sequencing and entry alignment (2026-11-30)
+
+Authority: `OD-R1-STAGE5-WP3-FINAL-DISPOSITIONS-ACCEPTANCE` and `OD-R1-STAGE5-WP3-NORMATIVE-ALIGNMENT`. Baseline `b38258f16d207ecace7d4e1284535a757ad31481`, tree `832e55713f6b8013f951d60b447046d766921bcb`. Candidate only until independent assessment, separate delivery and merge authorization, and certification. This section governs the sequencing delta to §7.1 and the historical sequencing overlay in §14 only. No security requirement is removed or weakened.
+
+### 24.1 Verification ownership (NC-1, NC-2)
+
+PO-X2 moves verification, not requirements. WP3 retains the unprivileged A3 vectors applicable to core components on the WP2 VM. WP4 owns the vectors requiring the installed broker and qualified invocation rule, and C1a/R1a/C7 integration (D-1). WP7 Q3 retains the complete mandatory A3 vector set on the qualified tuple with independent assessment. No vector is removed, waived or satisfied by synthetic evidence at qualification. Any disputed allocation remains OPEN and blocks applicable acceptance until dispositioned. All existing authentication, integrity, ordering, refusal and protected-read requirements remain binding. Unresolved PO-X1/RQ-1 requirements and unavailable observations continue to refuse; no fallback is permitted. WP3-assigned work still requires separate implementation authority. No operational permission is granted by this section.
+
+### 24.2 Fuzz evidence and carried obligations (NC-3, NC-4)
+
+D-2: accepted D-10(a) B3 black-box development method and evidence satisfy the WP3 development fuzz-evidence criterion only. D-10(b) remains OPEN (WP8 CI fuzz integration); L1 and Q2 remain OPEN (WP7 qualification); D-10 overall PARTIAL. No dependency or toolchain change, coverage claim or qualification waiver. G6 (D-3, Option 5c) remains OPEN and is explicitly carried as a mandatory qualified-closure obligation without waiver; final disposition and evidence are required before WP7 qualification acceptance. Existing §8.2 closure and A2 membership requirements remain binding. No incomplete closure mechanism can establish eligibility. Detailed design and owner allocation remain outstanding until accepted; neither WP3 nor WP4 may report G6 as met.
+
+### 24.3 WP4 entry criteria (NC-10; PO-E)
+
+These are newly approved criteria, not a reconstruction of earlier unapproved drafts. All eight must be met before WP4 implementation; no authorization is issued here.
+
+| ID | Criterion | Current disposition |
+|---|---|---|
+| E1 | WP3 formally completed under the governing normative scope | NOT MET |
+| E2 | All mandatory WP3 acceptance criteria satisfied or normatively reassigned without waiver | NOT MET |
+| E3 | All outstanding obligations have a defined owner, prerequisite and acceptance gate | PARTIAL |
+| E4 | Unresolved security decisions cannot be bypassed by subsequent implementation | REQUIRED; not asserted met |
+| E5 | WP2 development environment and applicable evidence remain accepted | SATISFIED FOR DEVELOPMENT ONLY |
+| E6 | Consolidated G7 acceptance successfully completed | NOT MET |
+| E7 | Exact baseline, canonical lifecycle records and readiness matrix aligned | PARTIAL |
+| E8 | Separate PO authority for exact WP4 scope; Execute remains DISABLED | NOT AUTHORIZED |
+
+### 24.4 Normative crosswalk and preserved decisions
+
+| NC | Exact affected sections | Disposition |
+|---|---|---|
+| NC-1 | §7.1 WP3/WP4/WP7; §24.1 | PO-X2 sequencing; all vectors retained |
+| NC-2 | §7.1 WP4; §24.1 | D-1 integration ownership; existing controls and ordering preserved |
+| NC-3 | §7.1 WP3; §24.2 | D-2 development fuzz evidence accepted; D-10(b), L1, Q2 OPEN |
+| NC-4 | §24.2 | D-3 G6 carried under 5c, OPEN without waiver |
+| NC-5 | §8 PD-2/3/6; §13 unchanged | D-4 historical design review status only |
+| NC-10 | §24.3 | PO-E newly approved entry criteria; WP4 entry NOT MET |
+
+NC-6..9 remain OPEN: NA-2, NA-3, NA-4, live digest derivation and invocation-rule location. PO-X1/RQ-1, C-3, PO-X4a/b and all remaining design, runtime and qualification requirements retain prior dispositions. G1 partly BLOCKED; G2/G4 OPEN; G3/G5 PARTIAL; G6 OPEN without waiver; G7 NOT READY. Existing B1–B7C evidence remains accepted within its development scope. No new implementation, tests, qualification, waiver or release claim. Full WP3 INCOMPLETE; WP4–WP9 NOT AUTHORIZED; Execute DISABLED; WIP = 1.
