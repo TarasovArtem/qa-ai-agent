@@ -1210,3 +1210,21 @@ Full WP3 is INCOMPLETE and WP4–WP9 are NOT AUTHORIZED. No runtime integration,
 | Native evidence | Portable 136/136, Linux 42/42 plus one ignored, reported mutation verification 9/9; reused as reviewed, not rerun. GitHub CI does not build/test Rust crates. |
 
 Section 23.7 limitations and §23.9 readiness dispositions remain binding. B7C L-1 and G4 OPEN without waiver: live digest derivation, sources, grammars, mandatory comparisons, integration and release approval remain outstanding with their recorded owners. G1 partially BLOCKED; G2 OPEN; G3 PARTIAL; G5 PARTIAL; G6 OPEN without waiver; G7 PENDING. D-02, D-04 and D-10 PARTIAL; D-04c OPEN. All other deferred obligations remain unchanged. No production change, runtime authentication, execution-integrity acceptance, qualification, activation or release approval is claimed. Full WP3 INCOMPLETE; WP4–WP9 NOT AUTHORIZED; Execute DISABLED; WIP = 1.
+
+## 25. WP3 normative alignment readiness record (2026-11-30)
+
+PO authorities: `OD-R1-STAGE5-WP3-FINAL-DISPOSITIONS-ACCEPTANCE`, `OD-R1-STAGE5-WP3-NORMATIVE-ALIGNMENT`, `OD-R1-STAGE5-WP3-NORMATIVE-ALIGNMENT-CLOSURE`. [PR #305](https://github.com/TarasovArtem/qa-ai-agent/pull/305) merged at `cd8f9bc1928cab14f1d49e7cf13b594c368dbe76`, TREE `375a128af22d27b2976095ffba7de2df5bb4ad76`; both independent normative delta reviews approved, [fresh automatic push CI](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46390767052) exact merge SHA 7/7 SUCCESS. See [normative lifecycle record](../../docs/controlled-v1-execution-amendment-r1-v1.md#25-wp3-normative-alignment-post-merge-lifecycle-record-2026-11-30). Earlier readiness records are historical where their sequencing status conflicts with enacted amendment §24; accepted B1–B7C evidence remains development-only and is not reopened.
+
+| Item | Current disposition |
+|---|---|
+| NC-1 / NC-2 | Enacted: verification sequencing and integration ownership per amendment §24.1; requirements retained |
+| NC-3 | Enacted: D-10(a) accepted for WP3 development fuzz evidence only; D-10(b), L1 and Q2 OPEN; D-10 PARTIAL |
+| NC-4 | Enacted: G6 carried under Option 5c, OPEN without waiver; disposition and evidence required before WP7 acceptance |
+| NC-5 | Enacted: historical PD-2/3/6 design approval synchronized; runtime obligations unchanged |
+| NC-10 | Enacted: E1–E8 authoritative under amendment §24.3 |
+| NC-6..9 | OPEN, unchanged |
+| G1 / G2 / G3 / G4 | G1 partly BLOCKED; G2/G4 OPEN; G3 PARTIAL |
+| G5 / G6 / G7 | G5 PARTIAL; G6 OPEN without waiver; G7 NOT READY |
+| E1–E8 | E1/E2/E6 NOT MET; E3/E7 PARTIAL; E4 REQUIRED, not asserted met; E5 SATISFIED FOR DEVELOPMENT ONLY; E8 NOT AUTHORIZED |
+
+All other dispositions, including PO-X1/RQ-1, C-3, NA-2/3/4, B7C L-1, D-04c, runtime and qualification requirements, remain unchanged. Full WP3 INCOMPLETE; WP4 entry NOT MET; further implementation and WP4–WP9 NOT AUTHORIZED; Execute DISABLED; WIP = 1. No waiver or qualification claim.
