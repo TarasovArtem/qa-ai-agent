@@ -1005,3 +1005,19 @@ These are newly approved criteria, not a reconstruction of earlier unapproved dr
 | NC-10 | §24.3 | PO-E newly approved entry criteria; WP4 entry NOT MET |
 
 NC-6..9 remain OPEN: NA-2, NA-3, NA-4, live digest derivation and invocation-rule location. PO-X1/RQ-1, C-3, PO-X4a/b and all remaining design, runtime and qualification requirements retain prior dispositions. G1 partly BLOCKED; G2/G4 OPEN; G3/G5 PARTIAL; G6 OPEN without waiver; G7 NOT READY. Existing B1–B7C evidence remains accepted within its development scope. No new implementation, tests, qualification, waiver or release claim. Full WP3 INCOMPLETE; WP4–WP9 NOT AUTHORIZED; Execute DISABLED; WIP = 1.
+
+## 25. WP3 normative alignment post-merge lifecycle record (2026-11-30)
+
+**Disposition:** MERGED / POST-MERGE CERTIFIED — normative alignment only. PO authorities: `OD-R1-STAGE5-WP3-NORMATIVE-ALIGNMENT-MERGE`, `OD-R1-STAGE5-WP3-NORMATIVE-ALIGNMENT-CLOSURE`.
+
+| Evidence | Verified identity / disposition |
+|---|---|
+| PR | [#305](https://github.com/TarasovArtem/qa-ai-agent/pull/305) |
+| Reviewed HEAD | `50f318020192a8434431fc420b476d38e3127c1d` |
+| Reviewed and merged TREE | `375a128af22d27b2976095ffba7de2df5bb4ad76` |
+| Merge | `cd8f9bc1928cab14f1d49e7cf13b594c368dbe76`; STANDARD_TWO_PARENT; first parent `b38258f16d207ecace7d4e1284535a757ad31481`, second parent reviewed HEAD |
+| Independent review | ARCHITECTURE_DELTA_APPROVED / SECURITY_DELTA_APPROVED; NC-1..5 and NC-10 consistent; no confirmed findings (supplied reports) |
+| Exact-head CI | [46388678772](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46388678772), 7/7 SUCCESS |
+| Fresh automatic post-merge push CI | [46390767052](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46390767052), exact merge SHA, 7/7 SUCCESS |
+
+Section 24 is enacted; its candidate-only status is superseded by this lifecycle record. NC-6..9 and all other outstanding obligations remain OPEN or retain their existing dispositions. No waiver, implementation, qualification or activation authority is granted. WP3 INCOMPLETE; G7 NOT READY; WP4 entry NOT MET; WP4–WP9 NOT AUTHORIZED; Execute DISABLED; WIP = 1.
