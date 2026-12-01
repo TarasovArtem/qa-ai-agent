@@ -1051,3 +1051,53 @@ D9-1 resolves the B7C L-1 derivation question only upon normative enactment. D9-
 | Fresh automatic post-merge push CI | [46504647878](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46504647878), exact merge SHA, 7/7 SUCCESS |
 
 Section 26 is enacted; candidate-only status is superseded. D9-1 and B7C L-1 normative derivation are resolved only for the closed field list. D9-2..4 OPEN; NC-9 PARTIAL; NC-6..8 OPEN; runtime acquisition, comparisons, integration and qualification remain outstanding. All other dispositions unchanged; no waiver, implementation, qualification or activation authority. WP3 INCOMPLETE; G7 NOT READY; WP4 entry NOT MET; WP4–WP9 NOT AUTHORIZED; Execute DISABLED; WIP = 1.
+
+## 28. D9-2 framework package digest
+
+Authority: OD-R1-STAGE5-WP3-D9-2-DESIGN-ADOPTION.
+Option O3.
+
+For the R1 Playwright framework profile, packageSha256
+identifies the deterministic file content of the three
+installed framework packages enumerated in A2.1 item 2.
+
+The aggregate payload uses the existing od06-files-v1
+file-record representation:
+
+{algorithm, files}
+
+Canonical encoding follows OD-06 §11.1 (CRS-1).
+
+The dedicated domain is:
+
+qa-ai-agent:execution-framework-package:v1:
+
+The digest uses the existing domain-prefixed structured
+record hash convention of OD-06 §11.1 and the existing
+H representation.
+
+Per-file SHA-256 values follow the enacted §26 rules.
+
+Existing A2.1 membership, ordering, acquisition,
+validation and bounds requirements remain applicable.
+
+Project-level configuration and package metadata,
+Node artifacts, browser artifacts and broker artifacts
+are excluded from the package digest.
+
+Existing fingerprintDigest, browserSha256, nativeSha256,
+profileDigest and Stage 4 digest contracts remain unchanged.
+
+This clarification resolves the D9-2 input-object and
+aggregate-encoding ambiguity upon normative enactment.
+
+It does not resolve D8-7, establish runtime integrity
+or qualification evidence, or authorize implementation.
+
+D9-3 and D9-4 remain OPEN.
+NC-9 remains PARTIAL.
+WP3 remains INCOMPLETE.
+G7 remains NOT READY.
+WP4–WP9 remain NOT AUTHORIZED.
+Execute remains DISABLED.
+WIP = 1.
