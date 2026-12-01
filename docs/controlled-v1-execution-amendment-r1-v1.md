@@ -1192,3 +1192,19 @@ WIP = 1.
 D9-3 technical specification remains OPEN; this governance-only
 amendment does not resolve or close D9-3, authorize configuration
 changes, or replace any existing technical obligation.
+
+## 31. D9-3 governance amendment post-merge lifecycle record (2026-12-01)
+
+**Disposition:** MERGED / POST-MERGE CERTIFIED — defensive governance requirements only. PO authorities: `OD-R1-STAGE5-WP3-D9-3-NORMATIVE-AMENDMENT-MERGE`, `OD-R1-STAGE5-WP3-D9-3-GOVERNANCE-AMENDMENT-CLOSURE`.
+
+| Evidence | Verified identity / disposition |
+|---|---|
+| PR | [#311](https://github.com/TarasovArtem/qa-ai-agent/pull/311) |
+| Reviewed HEAD | `9ef01eebbd3c86d0597bec75bd4fc9fddc5fa76a` |
+| Reviewed and merged TREE | `356569da3da06e5d18b1e93c4c2de778e42fca93` |
+| Merge | `1be1e965102b1c7d30d0561d905fc330d8bbafac`; STANDARD_TWO_PARENT; first parent `3adf1c85a86d3de1e2d1fe42615a9b53d47ba91d`, second parent reviewed HEAD |
+| Independent review | NORMATIVE_DELTA_APPROVED; no confirmed findings (supplied report) |
+| Exact-head CI | [46647958785](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46647958785), 7/7 SUCCESS |
+| Fresh automatic post-merge push CI | [46650454430](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46650454430), exact merge SHA, 7/7 SUCCESS |
+
+Section 30 is enacted for governance requirements only. RQ-2 Security disposition is recorded; technical specification and qualification obligations remain OPEN. D9-3 is NOT resolved; D9-4 and D7-4 remain OPEN; NC-9 PARTIAL. No implementation, configuration changes, qualification or activation authority is granted. All other dispositions unchanged. WP3 INCOMPLETE; G7 NOT READY; WP4 entry NOT MET; WP4–WP9 NOT AUTHORIZED; Execute DISABLED; WIP = 1.
