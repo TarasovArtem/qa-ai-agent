@@ -1208,3 +1208,110 @@ changes, or replace any existing technical obligation.
 | Fresh automatic post-merge push CI | [46650454430](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46650454430), exact merge SHA, 7/7 SUCCESS |
 
 Section 30 is enacted for governance requirements only. RQ-2 Security disposition is recorded; technical specification and qualification obligations remain OPEN. D9-3 is NOT resolved; D9-4 and D7-4 remain OPEN; NC-9 PARTIAL. No implementation, configuration changes, qualification or activation authority is granted. All other dispositions unchanged. WP3 INCOMPLETE; G7 NOT READY; WP4 entry NOT MET; WP4–WP9 NOT AUTHORIZED; Execute DISABLED; WIP = 1.
+
+## 32. D9-3 technical integrity requirements
+
+### 32.1 Authority and scope
+
+Authority:
+OD-R1-STAGE5-WP3-D9-3-TECHNICAL-DESIGN-ADOPTION.
+
+This section supplements §§30–31 without weakening
+existing security requirements or authorization boundaries.
+
+### 32.2 Configuration identity and integrity
+
+The configuration shall have a single authoritative,
+version-controlled identity.
+
+Complete configuration integrity verification is mandatory.
+Partial matches, unauthorized substitutions and insufficient
+integrity evidence shall result in refusal.
+
+### 32.3 Artifact protection
+
+All established ownership, permission, file-type and
+protected-ancestor requirements remain mandatory.
+
+The additional single-link requirement approved under O-3
+is mandatory. Nonconforming artifacts shall be refused.
+
+### 32.4 Runtime security
+
+The existing mandatory runtime integrity gates remain
+binding for CREATE and RECONCILE.
+
+Existing authentication, ordering and refusal requirements
+shall remain unchanged.
+
+No qualification-only substitution is permitted.
+
+### 32.5 Version identity and trust assurance
+
+Configuration identity shall be traceable to the approved
+contract version and authenticated artifacts.
+
+Content equality alone shall not establish cryptographic
+artifact identity.
+
+The technical trust model and its assurance limits must
+be explicitly documented and accepted before implementation.
+
+D7-4 remains OPEN.
+
+### 32.6 RQ-2 and qualification
+
+The approved Both + N-1 disposition remains binding.
+
+Configuration-content verification supplements and never
+satisfies, replaces or narrows A3.3 qualification,
+A3.2 runtime checks or D9-4 obligations.
+
+All mandatory WP7 qualification requirements remain OPEN
+until supported by accepted evidence.
+
+### 32.7 Acceptance obligations
+
+Design acceptance requires an unambiguous technical
+specification and an approved trust model.
+
+Implementation acceptance requires evidence that every
+mandatory integrity and authentication requirement is
+enforced without weakening existing controls.
+
+Qualification acceptance requires independent evidence
+of compliance with the complete applicable contract.
+
+No acceptance category substitutes for another.
+
+### 32.8 Lifecycle boundaries
+
+D9-1 and D9-2 remain resolved and unchanged.
+D7-4 and D9-4 remain OPEN.
+D9-3 technical implementation and qualification remain OPEN.
+NC-9 remains PARTIAL.
+
+No new privileges, implementation, configuration changes,
+qualification acceptance or activation authority is granted.
+
+WP3 INCOMPLETE.
+G7 NOT READY.
+WP4–WP9 NOT AUTHORIZED.
+Execute DISABLED.
+WIP = 1.
+
+### 32.9 Acceptance criteria
+
+| ID | Criterion | Required evidence |
+|---|---|---|
+| AC-D93-01 | Unambiguous configuration identity | Approved technical specification |
+| AC-D93-02 | Complete integrity verification | Implementation evidence |
+| AC-D93-03 | Artifact protection, including O-3 | Positive/negative verification evidence |
+| AC-D93-04 | Runtime security gates preserved | Integration evidence |
+| AC-D93-05 | Established trust model | Architecture/Security acceptance |
+| AC-D93-06 | RQ-2 and A3.3 preserved | WP7 qualification evidence |
+| AC-D93-07 | No weakening of security requirements | Security acceptance |
+
+All criteria remain NOT ASSESSED with respect to future implementation.
+D9-3 technical specification remains OPEN; this amendment does not
+establish an operational specification or authorize privileged configuration.
