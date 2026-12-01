@@ -1101,3 +1101,19 @@ G7 remains NOT READY.
 WP4–WP9 remain NOT AUTHORIZED.
 Execute remains DISABLED.
 WIP = 1.
+
+## 29. D9-2 post-merge lifecycle record (2026-12-01)
+
+**Disposition:** MERGED / POST-MERGE CERTIFIED — normative clarification only. PO authorities: `OD-R1-STAGE5-WP3-D9-2-NORMATIVE-AMENDMENT-MERGE`, `OD-R1-STAGE5-WP3-D9-2-NORMATIVE-AMENDMENT-CLOSURE`.
+
+| Evidence | Verified identity / disposition |
+|---|---|
+| PR | [#309](https://github.com/TarasovArtem/qa-ai-agent/pull/309) |
+| Reviewed HEAD | `73ef6fd6ff93332cc8a0b8c51337552de6539cd4` |
+| Reviewed and merged TREE | `345452aeae43dddf65054d206dafa7e15ef2c5c7` |
+| Merge | `780a73d01faf0076877033e6077cac7f33a97c36`; STANDARD_TWO_PARENT; first parent `177df4ac5a614d3bf5a62eab8464c28e75910879`, second parent reviewed HEAD |
+| Independent review | NORMATIVE_DELTA_APPROVED; no confirmed findings (supplied report) |
+| Exact-head CI | [46598330535](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46598330535), 7/7 SUCCESS |
+| Fresh automatic post-merge push CI | [46600294446](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46600294446), exact merge SHA, 7/7 SUCCESS |
+
+Section 28 is enacted; D9-2 / RF-6 normative input-object and aggregate-encoding ambiguity is resolved. Prior D9-2 OPEN dispositions are superseded; D9-3 and D9-4 remain OPEN. D8-7 remains OPEN; NC-9 PARTIAL; NC-6..8 OPEN. No runtime integrity, qualification, implementation or activation authority is established. All other dispositions unchanged. WP3 INCOMPLETE; G7 NOT READY; WP4 entry NOT MET; WP4–WP9 NOT AUTHORIZED; Execute DISABLED; WIP = 1.
