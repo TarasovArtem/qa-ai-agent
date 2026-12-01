@@ -1117,3 +1117,78 @@ WIP = 1.
 | Fresh automatic post-merge push CI | [46600294446](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46600294446), exact merge SHA, 7/7 SUCCESS |
 
 Section 28 is enacted; D9-2 / RF-6 normative input-object and aggregate-encoding ambiguity is resolved. Prior D9-2 OPEN dispositions are superseded; D9-3 and D9-4 remain OPEN. D8-7 remains OPEN; NC-9 PARTIAL; NC-6..8 OPEN. No runtime integrity, qualification, implementation or activation authority is established. All other dispositions unchanged. WP3 INCOMPLETE; G7 NOT READY; WP4 entry NOT MET; WP4–WP9 NOT AUTHORIZED; Execute DISABLED; WIP = 1.
+
+## 30. D9-3 invocation-rule identity and integrity
+
+### 30.1 Authority and scope
+
+Authority: OD-R1-STAGE5-WP3-D9-3-DESIGN-ADOPTION.
+
+The approved invocation configuration shall have one
+authoritative identity. Existing authorization boundaries
+and least-privilege requirements remain unchanged.
+
+### 30.2 Configuration integrity
+
+The complete approved configuration content shall be
+subject to mandatory integrity verification.
+
+Content verification supplements and never satisfies,
+replaces or narrows A3.3 qualification, A3.2 runtime
+security checks or D9-4 obligations.
+
+### 30.3 Artifact protection
+
+All approved file ownership, permission, type and
+protected-ancestor requirements remain mandatory.
+
+Missing, altered, inaccessible or insufficiently
+verified configuration shall result in refusal.
+
+### 30.4 Runtime integrity
+
+Configuration integrity remains a mandatory runtime
+security requirement. Qualification-only verification
+shall not substitute for required runtime checks.
+
+Existing authentication, ordering and fail-closed
+requirements remain binding.
+
+### 30.5 Version identification
+
+The authoritative configuration shall be unambiguously
+associated with the approved contract version.
+
+Content equality and cryptographic artifact identity
+shall not be treated as interchangeable evidence
+without an explicitly defined and approved trust model.
+
+D7-4 remains OPEN.
+
+### 30.6 RQ-2 disposition
+
+The Security-approved "Both + N-1" disposition preserves
+mandatory configuration integrity verification and
+independent effective-behaviour qualification.
+
+All existing A3.3 requirements and WP7 qualification
+obligations remain mandatory.
+
+### 30.7 Preserved boundaries
+
+D9-1 and D9-2 remain resolved and unchanged.
+D9-4 remains OPEN.
+NC-9 remains PARTIAL.
+No runtime qualification evidence is established.
+No privilege expansion, implementation or activation
+authority is granted.
+
+WP3 INCOMPLETE.
+G7 NOT READY.
+WP4–WP9 NOT AUTHORIZED.
+Execute DISABLED.
+WIP = 1.
+
+D9-3 technical specification remains OPEN; this governance-only
+amendment does not resolve or close D9-3, authorize configuration
+changes, or replace any existing technical obligation.
