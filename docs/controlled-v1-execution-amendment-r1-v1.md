@@ -1403,3 +1403,20 @@ If applicability is lost with attempts outstanding, R1a refuses before access to
 ### 36.4 Outstanding technical specification and qualification
 
 The protected record source and the method for establishing complete correspondence to the invocation context require a separate technical specification. Unobservable or incompletely observed inputs cannot satisfy A3.2(6). D7-4 and mandatory WP7 qualification remain OPEN. This amendment sets the design rule. Implementation, privileged configuration changes, qualification acceptance and activation require separate authority. NC-9 PARTIAL. WP3 INCOMPLETE. G7 NOT READY. WP4–WP9 NOT AUTHORIZED. Execute DISABLED. WIP = 1.
+
+## 37. D9-4 design rule post-merge lifecycle record (2026-12-02)
+
+**Disposition:** MERGED / POST-MERGE CERTIFIED for the D9-4 admission design rule in §36. The authorized Architecture/Security reviewer accepted the design. The PO authorized the documentation amendment, merge of PR #317 and lifecycle synchronization in separate decisions.
+
+| Evidence | Verified identity / disposition |
+|---|---|
+| PR | [#317](https://github.com/TarasovArtem/qa-ai-agent/pull/317) |
+| Reviewed HEAD | `98c191b0e53b515897355e4a63efef43d934a30d` |
+| Reviewed and merged TREE | `3196309d31f3f518267d4ced051cc9f2d903b646` |
+| Merge | `e8977cbc9ad515194704751bf5e7d8b69dcab757` (STANDARD_TWO_PARENT) |
+| Ordered parents | `3e88f93ca6516bbf96dece50cdd9f18bd1c41fa5`, then reviewed HEAD |
+| Normative delta review | NORMATIVE_DELTA_APPROVED, no confirmed findings (supplied report) |
+| Exact-head CI | [46915923443](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46915923443), pull_request, attempt 1, 7/7 SUCCESS |
+| Automatic post-merge push CI | [46922115609](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46922115609), push to main, exact merge SHA, attempt 1, 7/7 SUCCESS |
+
+Section 36 is enacted. D9-4 technical specification of the protected record source and the actual-invocation applicability check, implementation and WP7 qualification remain OPEN. D7-4 remains OPEN. This record grants no further authority. NC-9 PARTIAL. WP3 INCOMPLETE. G7 NOT READY. WP4 entry NOT MET. WP4–WP9 NOT AUTHORIZED. Execute DISABLED. WIP = 1.
