@@ -1379,3 +1379,27 @@ This is a documentation amendment. Implementation and qualification are outstand
 | Automatic post-merge push CI | [46854717537](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46854717537), exact merge SHA, 7/7 SUCCESS |
 
 Section 34 is enacted. AC-D93-01 and AC-D93-05 are satisfied at the specification and design-acceptance level. This supersedes §33's OPEN status for the technical specification only. Implementation and WP7/A3.3 qualification remain OPEN. D7-4 and D9-4 remain OPEN. NC-9 PARTIAL. WP3 INCOMPLETE. G7 NOT READY. WP4 entry NOT MET. WP4–WP9 NOT AUTHORIZED. Execute DISABLED. WIP = 1.
+
+## 36. D9-4 effective sudo policy qualification
+
+The PO authorized this documentation amendment. Architecture/Security accepted the D9-4 design on base `3e88f93ca6516bbf96dece50cdd9f18bd1c41fa5`, tree `c8d89174be95351d6a66ca809cbab212d14d123d`.
+
+### 36.1 Qualification evidence and its scope
+
+A3.2(6) requires independently accepted A3.3 and §34.3 qualification evidence. Acceptance shall bind the evidence and its identity to the enrolled caller and the account/group resolution inputs, sudo executable and policy engine, complete effective-policy inputs and evaluation order, and authentication and transport context on which the results depend. The operator collects the evidence and maintains the protected acceptance record outside the protected attempt store. The designated independent WP7 qualification authority assesses and accepts the evidence.
+
+### 36.2 Admission and refusal
+
+At every CREATE C1a and RECONCILE R1a, after enrollment integrity and schema verification and before gate success, the broker shall verify the record's integrity, accepted status and continued applicability to the actual invocation context using trusted read-only observations. A later configuration snapshot alone does not establish that correspondence. Request or caller-environment values shall not select or supply the record. The §34 configuration byte comparison remains a separate mandatory runtime check. A3.2 runtime checks and RQ-2 Both + N-1 remain binding.
+
+Missing, inaccessible, invalid, unaccepted, revoked or inapplicable evidence, or inability to establish complete correspondence, fails A3.2(6) with REFUSED/CALLER_REFUSED, exit 5, before access to the protected store or subsequent operations. No fallback is permitted. C5 retains its admission and recovery semantics. C7 remains before CREATE reservation and supplies no retroactive C5 assurance. R1a remains an independent admission gate and does not gain compatibility-pair or enrollment-enabled predicates.
+
+### 36.3 Invalidation and recovery
+
+For planned changes to bound inputs, disable CREATE and complete qualified reconciliation and drain under §5.3 while the evidence remains applicable. Confirm the drain and durably preserve outcomes and history. Invalidate qualification before changing the bound inputs and revoke invocation during replacement where §5.3 requires it. Obtain renewed qualification and acceptance before subsequent admission.
+
+If applicability is lost with attempts outstanding, R1a refuses before access to the protected store, journal writes or manager actions. Recovery may resume after operator remediation restores a qualified recovery context and valid, applicable accepted evidence, followed by the normal R1a and §7 recovery checks. Caller ownership, readable history and immutable stored bindings remain mandatory. If restoration is unavailable, the existing quarantine and incident handling rules in §§5.3 and 7 apply.
+
+### 36.4 Outstanding technical specification and qualification
+
+The protected record source and the method for establishing complete correspondence to the invocation context require a separate technical specification. Unobservable or incompletely observed inputs cannot satisfy A3.2(6). D7-4 and mandatory WP7 qualification remain OPEN. This amendment sets the design rule. Implementation, privileged configuration changes, qualification acceptance and activation require separate authority. NC-9 PARTIAL. WP3 INCOMPLETE. G7 NOT READY. WP4–WP9 NOT AUTHORIZED. Execute DISABLED. WIP = 1.
