@@ -1362,3 +1362,20 @@ RECONCILE relies on §5.3 installation and upgrade controls and the checks at R1
 Configuration conformance supplements A3.2 runtime checks and mandatory WP7/A3.3 qualification under RQ-2 Both + N-1. Qualification must verify that the qualified sudo loads and parses the same artifact and establishes the required effective behavior and negative vectors. Effective-policy assurance remains OPEN under D9-4. D7-4 remains OPEN. D9-1, D9-2, their digest field lists and existing schemas are unchanged.
 
 This is a documentation amendment. Implementation and qualification are outstanding and require separate authority. NC-9 PARTIAL. WP3 INCOMPLETE. G7 NOT READY. WP4–WP9 NOT AUTHORIZED. Execute DISABLED. WIP = 1.
+
+## 35. D9-3 technical specification post-merge lifecycle record (2026-12-02)
+
+**Disposition:** MERGED / POST-MERGE CERTIFIED for the D9-3 technical specification and trust model in §34. PO authorized the documentation amendment, the merge of PR #315 and lifecycle synchronization in separate decisions. The authorized Architecture/Security reviewer accepted the trust model for AC-D93-05.
+
+| Evidence | Verified identity / disposition |
+|---|---|
+| PR | [#315](https://github.com/TarasovArtem/qa-ai-agent/pull/315) |
+| Reviewed HEAD | `50982e407b69abec62bf2f8eaee0aaa08c9ff457` |
+| Reviewed and merged TREE | `dbdbe3f5096102f0627ebe3d51c7c71c327a3978` |
+| Merge | `b70d7ac6f60895c2489e2713e2a8d07082e4ad45` (STANDARD_TWO_PARENT) |
+| Ordered parents | `de03909062f46a3e8709de42631d62607d50003c`, then reviewed HEAD |
+| Normative delta review | NORMATIVE_DELTA_APPROVED, no confirmed findings (supplied report) |
+| Exact-head CI | [46850029063](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46850029063), 7/7 SUCCESS |
+| Automatic post-merge push CI | [46854717537](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46854717537), exact merge SHA, 7/7 SUCCESS |
+
+Section 34 is enacted. AC-D93-01 and AC-D93-05 are satisfied at the specification and design-acceptance level. This supersedes §33's OPEN status for the technical specification only. Implementation and WP7/A3.3 qualification remain OPEN. D7-4 and D9-4 remain OPEN. NC-9 PARTIAL. WP3 INCOMPLETE. G7 NOT READY. WP4 entry NOT MET. WP4–WP9 NOT AUTHORIZED. Execute DISABLED. WIP = 1.
