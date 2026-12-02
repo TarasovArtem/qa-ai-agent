@@ -1315,3 +1315,20 @@ WIP = 1.
 All criteria remain NOT ASSESSED with respect to future implementation.
 D9-3 technical specification remains OPEN; this amendment does not
 establish an operational specification or authorize privileged configuration.
+
+## 33. D9-3 technical amendment post-merge lifecycle record (2026-12-02)
+
+**Disposition:** MERGED / POST-MERGE CERTIFIED for the technical integrity requirements and acceptance criteria in §32. PO authorities: `OD-R1-STAGE5-WP3-D9-3-TECHNICAL-NORMATIVE-AMENDMENT-MERGE`, `OD-R1-STAGE5-WP3-D9-3-TECHNICAL-AMENDMENT-CLOSURE`.
+
+| Evidence | Verified identity / disposition |
+|---|---|
+| PR | [#313](https://github.com/TarasovArtem/qa-ai-agent/pull/313) |
+| Reviewed HEAD | `19494b1cd0a225d0efef98209e9b5b885dcae7d3` |
+| Reviewed and merged TREE | `ea1352cfb08666869856e44ae50937eb82471bca` |
+| Merge | `ecfaa2eb81ae6825049851bb566a6ed667b8fb0a` (STANDARD_TWO_PARENT) |
+| Ordered parents | `baba32bdecf5ac132d404b6d7e626960fedf5e6e`, then reviewed HEAD |
+| Independent delta review | NORMATIVE_DELTA_APPROVED, no confirmed findings (supplied report) |
+| Exact-head CI | [46663457325](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46663457325), 7/7 SUCCESS |
+| Automatic post-merge push CI | [46689691608](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46689691608), exact merge SHA, 7/7 SUCCESS |
+
+Section 32 is enacted. O-3 and AC-D93-01–07 are binding. D9-3 technical specification, implementation and qualification remain OPEN. D7-4 and D9-4 remain OPEN. NC-9 PARTIAL. WP3 INCOMPLETE. G7 NOT READY. WP4 entry NOT MET. WP4–WP9 NOT AUTHORIZED. Execute DISABLED. WIP = 1.
