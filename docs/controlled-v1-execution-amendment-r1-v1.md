@@ -1332,3 +1332,33 @@ establish an operational specification or authorize privileged configuration.
 | Automatic post-merge push CI | [46689691608](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/46689691608), exact merge SHA, 7/7 SUCCESS |
 
 Section 32 is enacted. O-3 and AC-D93-01–07 are binding. D9-3 technical specification, implementation and qualification remain OPEN. D7-4 and D9-4 remain OPEN. NC-9 PARTIAL. WP3 INCOMPLETE. G7 NOT READY. WP4 entry NOT MET. WP4–WP9 NOT AUTHORIZED. Execute DISABLED. WIP = 1.
+
+## 34. D9-3 technical specification and trust model
+
+This section specifies AC-D93-01 and AC-D93-05 under §§32–33. The PO adopted the specification candidate and the authorized Architecture/Security reviewer accepted the trust model on base `de03909062f46a3e8709de42631d62607d50003c`, tree `f68e6d64af29b70f1c7ef42eb0a2bbefde598de8`.
+
+### 34.1 Configuration identity and reference (AC-D93-01)
+
+The sole authoritative invocation configuration artifact is `/etc/sudoers.d/qa-agent-controller-v1`. Request, environment, caller and enrollment values cannot select or override its path.
+
+The version-controlled reference consists of two ASCII lines, each terminated by one LF. Line 1 is the existing OD-06 §5.1 invocation rule with the enrolled account substituted once as specified there. Line 2 is the existing A3.3 Defaults line verbatim (RQ-2 Both + N-1). The account parameter comes from integrity- and schema-verified enrollment.
+
+The complete installed file must match the reference byte for byte. Bound the read to the reference length plus one byte. Missing or inaccessible content, read failure, truncation, extra bytes and any mismatch cause refusal at the applicable integrity gate.
+
+The artifact must be a regular non-symlink file opened relative to the parent directory descriptor without following symlinks. It must be owned by uid 0 and gid 0 with mode `0440` and exactly one hard link (O-3). All ancestor directories must be root-owned and unwritable by group and others. A failed or unavailable mandatory observation causes refusal.
+
+### 34.2 Provenance and phase-specific assurance (AC-D93-05)
+
+For the rule in OD-06 §5.3, the trust chain is the approved digest-identified broker artifact, the embedded reference and rendering associated with its approved broker version and compiled `contractVersion`, and the account parameter from integrity-verified enrollment. The installation and version-change controls in §5.3 apply to this chain. Complete byte equality establishes conformance to the reference. The authenticity of the reference and its rendering depends on the identity of the broker. Version labels alone do not authenticate it. D7-4 governs the outstanding binding of the verified artifact to the running broker.
+
+For OD-06 §5.6.4, invocation-rule integrity is mandatory inside the read-only C1a (CREATE) and R1a (RECONCILE) gates. After enrollment integrity and schema verification, the gate may use `caller.account` internally to construct the reference. Existing caller authentication, including A3.2 and enrollment consistency, and all mandatory artifact and content checks must succeed before the gate passes. Downstream use of enrollment or ownership and access to the protected store require successful completion of the applicable gate. Failures retain the applicable REFUSED behavior. No fallback is permitted.
+
+CREATE recovery at C5 retains its existing admission conditions and recovery semantics. C7 subsequently verifies the installed broker digest and compatibility under §5.4 before reservation. C7 assurance does not cover earlier C5 recovery. Existing C5 recovery already committed stands if C7 later refuses.
+
+RECONCILE relies on §5.3 installation and upgrade controls and the checks at R1a for reference provenance. R1a establishes local artifact and enrollment integrity, caller agreement with verified enrollment, and complete configuration conformance to the embedded reference. R1a does not establish C7 release-record digest comparison or current product/broker compatibility. The compatibility-pair and enrollment-enabled gates do not apply to RECONCILE. Protected-store integrity, stored attempt binding, ownership and recovery remain governed by R3/F2, R4 and §7. RECONCILE grants no reservation or start authority.
+
+### 34.3 Qualification and lifecycle
+
+Configuration conformance supplements A3.2 runtime checks and mandatory WP7/A3.3 qualification under RQ-2 Both + N-1. Qualification must verify that the qualified sudo loads and parses the same artifact and establishes the required effective behavior and negative vectors. Effective-policy assurance remains OPEN under D9-4. D7-4 remains OPEN. D9-1, D9-2, their digest field lists and existing schemas are unchanged.
+
+This is a documentation amendment. Implementation and qualification are outstanding and require separate authority. NC-9 PARTIAL. WP3 INCOMPLETE. G7 NOT READY. WP4–WP9 NOT AUTHORIZED. Execute DISABLED. WIP = 1.
