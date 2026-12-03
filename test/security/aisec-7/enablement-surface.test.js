@@ -39,8 +39,11 @@ const { executeAppliedChangeSet } = require(path.join(TA, "controlled-execution"
 
 test.after(() => fx.cleanupRoots());
 
+// R1-B6: the four CI-triage entrypoints (collectContext, collectHistory,
+// analyzeFailure, aggregateBrowserContext) are no longer exported.
+const REMOVED_TRIAGE_EXPORTS = ["collectContext", "collectHistory", "analyzeFailure", "aggregateBrowserContext"];
+
 const DOCUMENTED_EXPORTS = [
-  "collectContext", "collectHistory", "analyzeFailure", "aggregateBrowserContext",
   "assertValidProjectProfile", "assertValidFrameworkRuntimeConfig", "assertValidProjectKnowledgeConfig", "assertValidRepositoryRoot",
   "assertValidRequirementArtifact", "loadRequirementsFromFile", "analyzeRequirementQuality", "analyzeRequirementsQuality",
   "generateTestDesign", "generateTestDesigns", "assertValidTestDesignArtifact", "buildRequirementTraceability",
@@ -64,7 +67,7 @@ function exportedFunctions(api) {
 test("H12-C1: the public barrel exports exactly the documented symbols and no private #22/#23 function", () => {
   const exported = exportedFunctions(publicApi);
   const privateFunctions = PRIVATE_MODULES.flatMap((m) => Object.values(require(path.join(TA, m.split("/")[1]))).filter((v) => typeof v === "function"));
-  privateFunctions.push(analyzeFailureModule.buildFailureReport, analyzeFailureModule.runProviderAnalysis);
+  privateFunctions.push(analyzeFailureModule.main, analyzeFailureModule.buildFailureReport, analyzeFailureModule.runProviderAnalysis);
   const leaked = privateFunctions.filter((fn) => exported.has(fn));
   confirmCase("H12-C1", JSON.stringify(Object.keys(publicApi).sort()) === JSON.stringify([...DOCUMENTED_EXPORTS].sort()) && leaked.length === 0);
 });
@@ -155,8 +158,11 @@ test("H12-C2: private Stage 3/4A files stay unexported and only their exact priv
   confirmCase("H12-C2", refused.every(Boolean) && noWildcard && current.length === 0 && exactClosure && injectionsRefused);
 });
 
-test("H12-C3: the XI-affected analyzer is exported with no disable or constraint switch (enablement scope is a release decision)", () => {
-  assert.equal(publicApi.analyzeFailure.main, analyzeFailureModule.main, "the supported entry is the same main that reaches XI-01/XI-02 (see H05/H06)");
+test("H12-C3: the XI-affected analyzer is no longer exported and its CLI route is release-disabled (R1-B6), but main itself still has no disable or constraint switch (enablement scope is a release decision)", () => {
+  for (const name of REMOVED_TRIAGE_EXPORTS) assert.equal(Object.prototype.hasOwnProperty.call(publicApi, name), false, `${name} is not a public export (R1-B6)`);
+  assert.equal(exportedFunctions(publicApi).has(analyzeFailureModule.main), false, "the main that reaches XI-01/XI-02 (see H05/H06) is not reachable through the public barrel");
+  const release = require(path.join(fx.AI, "cli", "policy.js")).RELEASE_CAPABILITIES.triage;
+  assert.deepEqual({ enabled: release.enabled, reason: release.reason }, { enabled: false, reason: "CAPABILITY_NOT_ENABLED_IN_RELEASE" }, "the qa-agent triage route is release-disabled");
   const source = fs.readFileSync(path.join(fx.AI, "analyze-failure.js"), "utf8");
   const signature = source.match(/async function main\(\{([^}]*)\}/);
   assert.ok(signature, "main signature located");

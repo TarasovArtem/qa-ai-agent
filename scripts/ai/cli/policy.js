@@ -31,8 +31,12 @@ const GENERATIVE_CAPABILITIES = Object.freeze(["design", "plan", "generate"]);
 // Release enablement is a property of this installed build. Stage 3 (OD-02)
 // adds design/plan/generate; Stage 4B enables approval recording and apply
 // under OD-CONTROLLED-V1-STAGE-4B-ACTIVATION. Execute remains behind OD-06.
+// R1-B6: triage is excluded from the first Controlled Agent R1. The five
+// `triage *` commands refuse at step 1 (args.js / cli.js) and the capability
+// inventory reports it unavailable even when the config requests it. The
+// internal triage modules and the repository's own CI scripts stay.
 const RELEASE_CAPABILITIES = Object.freeze({
-  triage: Object.freeze({ enabled: true, reason: null }),
+  triage: Object.freeze({ enabled: false, reason: "CAPABILITY_NOT_ENABLED_IN_RELEASE", ownerDecision: "R1-B6" }),
   design: Object.freeze({ enabled: true, reason: null }),
   plan: Object.freeze({ enabled: true, reason: null }),
   generate: Object.freeze({ enabled: true, reason: null }),

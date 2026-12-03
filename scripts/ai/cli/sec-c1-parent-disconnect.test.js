@@ -71,7 +71,7 @@ const stageRunner = require("./stage-runner");
 const generativeRunner = require("./generative-runner");
 const { runStageProcess } = require("./stage-process");
 const { localInvocationEnv, withInvocationEnv, contextForCurrentInvocation, defaultFailure } = require("../../../test/helpers/triage-invocation-env");
-const { baseConfig, cleanupScratch, hermeticEnv, makeRoot, runCli } = require("../../../test/helpers/qa-agent-cli");
+const { baseConfig, cleanupScratch, hermeticEnv, makeRoot, runCli, TRIAGE_ROUTE_DORMANT } = require("../../../test/helpers/qa-agent-cli");
 const stage3 = require("../../../test/helpers/stage3-fixtures");
 
 const FAKE_TRANSPORT = path.resolve(__dirname, "..", "..", "..", "test", "helpers", "sec-c1-fake-transport.js");
@@ -2035,7 +2035,7 @@ function unclosingSpawn() {
 describe("C2-D1 CLI (real timers)", { concurrency: true }, () => {
   after(cleanupScratch);
 
-  test("C2-D1 [cli triage analyze] child exits 0 without 'close': exit 1 STAGE_FAILED, never 0", async () => {
+  test("C2-D1 [cli triage analyze] child exits 0 without 'close': exit 1 STAGE_FAILED, never 0", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
     const root = makeRoot(baseConfig({ capabilities: { triage: true } }));
     const spawn = unclosingSpawn();
     const env = hermeticEnv({ QA_AI_INVOCATION_MODE: "local-v1", QA_AI_INVOCATION_ID: "c".repeat(32) });

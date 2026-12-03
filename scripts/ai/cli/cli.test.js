@@ -13,7 +13,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const { cleanupScratch, baseConfig, makeRoot, hermeticEnv, runCli, spawnRecorder, scratch, REPO_ROOT } = require("../../../test/helpers/qa-agent-cli");
+const { cleanupScratch, baseConfig, makeRoot, hermeticEnv, runCli, spawnRecorder, scratch, REPO_ROOT, TRIAGE_ROUTE_DORMANT } = require("../../../test/helpers/qa-agent-cli");
 const pkg = require("../../../package.json");
 
 after(cleanupScratch);
@@ -101,11 +101,17 @@ test("CLI version is 2.0.1 (TPR-G1-PD1): new runs bind to a version distinct fro
   assert.equal((await runCli(["--version"])).stdout, "2.0.1\n");
 });
 
-test("CLI --help lists supported commands, marks reserved ones, and offers no --provider flag", async () => {
+test("CLI --help lists supported commands, marks release-disabled (R1-B6 triage) and reserved ones, and offers no --provider flag", async () => {
   const r = await runCli(["--help"]);
   assert.equal(r.code, 0);
-  for (const cmd of ["info", "config validate", "requirements check", "triage collect", "triage history", "triage aggregate", "triage analyze", "triage run", "design", "plan", "generate", "review show"]) {
-    assert.ok(r.stdout.includes(cmd), cmd);
+  const supported = r.stdout.slice(r.stdout.indexOf("Commands:"), r.stdout.indexOf("Disabled in this release (exit 5):"));
+  for (const cmd of ["info", "config validate", "requirements check", "design", "plan", "generate", "review show", "review record", "apply"]) {
+    assert.ok(supported.includes(`  ${cmd} `), cmd);
+  }
+  assert.doesNotMatch(supported, /triage/, "no triage command is listed as supported (R1-B6)");
+  const disabled = r.stdout.slice(r.stdout.indexOf("Disabled in this release (exit 5):"), r.stdout.indexOf("Reserved"));
+  for (const cmd of ["triage collect", "triage history", "triage aggregate", "triage analyze", "triage run"]) {
+    assert.match(disabled, new RegExp(`  ${cmd} .*\\[R1-B6\\]`), cmd);
   }
   assert.match(r.stdout, /Reserved/);
   const reserved = r.stdout.slice(r.stdout.indexOf("Reserved"));
@@ -114,7 +120,7 @@ test("CLI --help lists supported commands, marks reserved ones, and offers no --
   assert.doesNotMatch(r.stdout, /--provider/);
   const sub = await runCli(["triage", "run", "--help"]);
   assert.equal(sub.code, 0);
-  assert.match(sub.stdout, /--history/);
+  assert.match(sub.stdout, /Not enabled in this release \(R1-B6\); always exits 5 with CAPABILITY_NOT_ENABLED_IN_RELEASE/);
 });
 
 // --- reserved commands ------------------------------------------------------------
@@ -187,8 +193,9 @@ test("CLI config validate: valid config exits 0; a requested-but-release-disable
   assert.equal(r.json.ok, true);
   assert.deepEqual(r.json.capabilities.apply, { requested: true, available: true });
   assert.deepEqual(r.json.capabilities.execute, { requested: true, available: false, reason: "CAPABILITY_NOT_ENABLED_IN_RELEASE" });
-  assert.deepEqual(r.json.capabilities.triage, { requested: true, available: true });
-  assert.ok(r.json.warnings.some((w) => w.code === "CAPABILITY_NOT_ENABLED_IN_RELEASE"));
+  assert.deepEqual(r.json.capabilities.triage, { requested: true, available: false, reason: "CAPABILITY_NOT_ENABLED_IN_RELEASE" });
+  assert.ok(r.json.warnings.some((w) => w.code === "CAPABILITY_NOT_ENABLED_IN_RELEASE" && /"triage"/.test(w.message)), "R1-B6: the triage opt-in is reported");
+  assert.ok(r.json.warnings.some((w) => w.code === "CAPABILITY_NOT_ENABLED_IN_RELEASE" && /"execute"/.test(w.message)));
 });
 
 test("CLI config validate: missing / malformed / oversized config exit 3 with stable codes and zero side effects", async () => {
@@ -267,7 +274,7 @@ test("CLI info --json: version, contracts, capabilities, provider, invocation an
   assert.equal(out.contracts.config, 1);
   assert.equal(out.contracts.cliOutput, 1);
   assert.equal(out.config.status, "VALID");
-  assert.deepEqual(out.capabilities.triage, { requested: true, available: true });
+  assert.deepEqual(out.capabilities.triage, { requested: true, available: false, reason: "CAPABILITY_NOT_ENABLED_IN_RELEASE" });
   assert.deepEqual(out.capabilities.execute, { requested: true, available: false, reason: "CAPABILITY_NOT_ENABLED_IN_RELEASE" });
   assert.deepEqual(out.capabilities.design, { requested: false, available: false, reason: "CAPABILITY_NOT_REQUESTED" });
   assert.equal(out.contracts.runManifest, 2);
@@ -317,27 +324,27 @@ async function triageAnalyze(config, envOverrides, extraArgs = []) {
   return { r, spawned: spy.calls.length, root };
 }
 
-test("order: unknown AI_PROVIDER -> exit 3 PROVIDER_CONFIGURATION_INVALID, no child spawned", async () => {
+test("order: unknown AI_PROVIDER -> exit 3 PROVIDER_CONFIGURATION_INVALID, no child spawned", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const { r, spawned } = await triageAnalyze(TRIAGE_ON, { AI_PROVIDER: "openai" });
   assert.equal(r.code, 3);
   assert.equal(r.json.errors[0].code, "PROVIDER_CONFIGURATION_INVALID");
   assert.equal(spawned, 0);
 });
 
-test("order: provider not in providers.allow -> exit 5 PROVIDER_NOT_ALLOWED before credentials are checked", async () => {
+test("order: provider not in providers.allow -> exit 5 PROVIDER_NOT_ALLOWED before credentials are checked", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const { r, spawned } = await triageAnalyze(TRIAGE_ON, { AI_PROVIDER: "groq" });
   assert.equal(r.code, 5);
   assert.equal(r.json.errors[0].code, "PROVIDER_NOT_ALLOWED");
   assert.equal(spawned, 0);
 });
 
-test("order: config can forbid mock too", async () => {
+test("order: config can forbid mock too", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const { r } = await triageAnalyze(baseConfig({ capabilities: { triage: true }, providers: { allow: ["groq"] } }), {});
   assert.equal(r.code, 5);
   assert.equal(r.json.errors[0].code, "PROVIDER_NOT_ALLOWED");
 });
 
-test("order: allowed network provider without AI_API_KEY/AI_MODEL -> exit 3, no network, no spawn", async () => {
+test("order: allowed network provider without AI_API_KEY/AI_MODEL -> exit 3, no network, no spawn", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   for (const env of [{ AI_PROVIDER: "groq", AI_MODEL: "m" }, { AI_PROVIDER: "gemini", AI_API_KEY: "k" }]) {
     const { r, spawned } = await triageAnalyze(baseConfig({ capabilities: { triage: true }, providers: { allow: ["mock", "groq", "gemini"] } }), env);
     assert.equal(r.code, 3);
@@ -346,39 +353,39 @@ test("order: allowed network provider without AI_API_KEY/AI_MODEL -> exit 3, no 
   }
 });
 
-test("order: --offline with a network AI_PROVIDER -> exit 5 OFFLINE_PROVIDER_CONTRADICTION (never silently replaced with mock)", async () => {
+test("order: --offline with a network AI_PROVIDER -> exit 5 OFFLINE_PROVIDER_CONTRADICTION (never silently replaced with mock)", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const { r, spawned } = await triageAnalyze(TRIAGE_ON, { AI_PROVIDER: "groq", AI_API_KEY: "k", AI_MODEL: "m" }, ["--offline"]);
   assert.equal(r.code, 5);
   assert.equal(r.json.errors[0].code, "OFFLINE_PROVIDER_CONTRADICTION");
   assert.equal(spawned, 0);
 });
 
-test("order: step 6 (offline contradiction, 5) precedes step 7 (unknown provider, 3)", async () => {
+test("order: step 6 (offline contradiction, 5) precedes step 7 (unknown provider, 3)", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const { r } = await triageAnalyze(TRIAGE_ON, { AI_PROVIDER: "openai" }, ["--offline"]);
   assert.equal(r.code, 5);
   assert.equal(r.json.errors[0].code, "OFFLINE_PROVIDER_CONTRADICTION");
 });
 
-test("order: step 4 (config invalid, 3) precedes step 6 (offline contradiction, 5)", async () => {
+test("order: step 4 (config invalid, 3) precedes step 6 (offline contradiction, 5)", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const { r } = await triageAnalyze('{"schemaVersion":1', { AI_PROVIDER: "groq" }, ["--offline"]);
   assert.equal(r.code, 3);
   assert.equal(r.json.errors[0].code, "CONFIG_PARSE_ERROR");
 });
 
-test("order: step 7 (unknown provider, 3) precedes step 11 (capability not requested, 5)", async () => {
+test("order: step 7 (unknown provider, 3) precedes step 11 (capability not requested, 5)", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const { r } = await triageAnalyze(baseConfig(), { AI_PROVIDER: "openai" });
   assert.equal(r.code, 3);
   assert.equal(r.json.errors[0].code, "PROVIDER_CONFIGURATION_INVALID");
 });
 
-test("order: triage capability not requested -> exit 5 CAPABILITY_NOT_REQUESTED, no spawn", async () => {
+test("order: triage capability not requested -> exit 5 CAPABILITY_NOT_REQUESTED, no spawn", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const { r, spawned } = await triageAnalyze(baseConfig(), {});
   assert.equal(r.code, 5);
   assert.equal(r.json.errors[0].code, "CAPABILITY_NOT_REQUESTED");
   assert.equal(spawned, 0);
 });
 
-test("order: QA_FRAMEWORK contradicting the config framework -> exit 3 FRAMEWORK_AUTHORITY_CONTRADICTION; an equal value is accepted", async () => {
+test("order: QA_FRAMEWORK contradicting the config framework -> exit 3 FRAMEWORK_AUTHORITY_CONTRADICTION; an equal value is accepted", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const bad = await triageAnalyze(TRIAGE_ON, { QA_FRAMEWORK: "cypress" });
   assert.equal(bad.r.code, 3);
   assert.equal(bad.r.json.errors[0].code, "FRAMEWORK_AUTHORITY_CONTRADICTION");
@@ -386,7 +393,7 @@ test("order: QA_FRAMEWORK contradicting the config framework -> exit 3 FRAMEWORK
   assert.equal(same.r.code, 0, same.r.stderr);
 });
 
-test("order: --offline refuses the network History stage before any spawn", async () => {
+test("order: --offline refuses the network History stage before any spawn", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const root = makeRoot(TRIAGE_ON);
   const spy = spawnRecorder({ fake: true });
   for (const argv of [["triage", "history"], ["triage", "run", "--history"]]) {
@@ -397,7 +404,7 @@ test("order: --offline refuses the network History stage before any spawn", asyn
   assert.equal(spy.calls.length, 0);
 });
 
-test("order: step 12 invocation trust - contradictory or missing identity is refused before spawn", async () => {
+test("order: step 12 invocation trust - contradictory or missing identity is refused before spawn", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const root = makeRoot(TRIAGE_ON);
   const spy = spawnRecorder({ fake: true });
   const cases = [

@@ -14,6 +14,19 @@ const childProcess = require("node:child_process");
 
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
 const { run } = require(path.join(REPO_ROOT, "scripts", "ai", "cli", "cli.js"));
+const { RELEASE_CAPABILITIES } = require(path.join(REPO_ROOT, "scripts", "ai", "cli", "policy.js"));
+
+// R1-B6: the `qa-agent triage *` route is release-disabled (refused at step
+// 1). Tests that prove properties of that dormant route - step order 2-12,
+// child isolation, secret scoping, XI-01/XI-02 through the CLI - are kept
+// verbatim and keyed to the product-owned release flag: they are reported as
+// skipped (with this reason) while triage is disabled and run again,
+// unchanged, as soon as the release enables it. There is no test-only way to
+// re-enable the route. The refusal itself is proven by
+// scripts/ai/cli/r1-b6-triage-disabled.test.js.
+const TRIAGE_ROUTE_DORMANT = RELEASE_CAPABILITIES.triage.enabled
+  ? false
+  : "R1-B6: triage is release-disabled - dormant-route test, re-activated when RELEASE_CAPABILITIES.triage is enabled";
 const PLAYWRIGHT_FIXTURE = path.join(REPO_ROOT, "scripts", "ai", "__fixtures__", "playwright-real-report.json");
 
 const scratchDirs = [];
@@ -141,4 +154,5 @@ module.exports = {
   runCli,
   spawnRecorder,
   generativeDoubleSpawn,
+  TRIAGE_ROUTE_DORMANT,
 };

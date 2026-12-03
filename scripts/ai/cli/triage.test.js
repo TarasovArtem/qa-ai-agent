@@ -14,7 +14,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const { classifyStageFailure, resolveInvocation, stripProviderPayload, sanitizeDiagnostics } = require("./triage");
-const { cleanupScratch, baseConfig, makeRoot, hermeticEnv, runCli } = require("../../../test/helpers/qa-agent-cli");
+const { cleanupScratch, baseConfig, makeRoot, hermeticEnv, runCli, TRIAGE_ROUTE_DORMANT } = require("../../../test/helpers/qa-agent-cli");
 
 after(cleanupScratch);
 
@@ -27,7 +27,7 @@ function readJson(root, rel) {
   return JSON.parse(fs.readFileSync(path.join(root, ...rel.split("/")), "utf8"));
 }
 
-test("triage run --offline: collect -> analyze in isolated children with the mock provider; artifacts are the existing triage reports", async () => {
+test("triage run --offline: collect -> analyze in isolated children with the mock provider; artifacts are the existing triage reports", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const root = makeRoot(TRIAGE, { playwrightReport: true });
   const r = await runCli(["triage", "run", "--offline", "--root", root, "--json"]);
   assert.equal(r.code, 0, r.stderr);
@@ -47,7 +47,7 @@ test("triage run --offline: collect -> analyze in isolated children with the moc
   assert.doesNotMatch(r.stdout, /\[ai:/, "stdout carries only the result");
 });
 
-test("triage per-stage (XI-01): collect and analyze with the same caller-supplied id succeed", async () => {
+test("triage per-stage (XI-01): collect and analyze with the same caller-supplied id succeed", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const root = makeRoot(TRIAGE, { playwrightReport: true });
   const collect = await runCli(["triage", "collect", "--root", root, "--json"], { env: hermeticEnv(local(ID_A)) });
   assert.equal(collect.code, 0, collect.stderr);
@@ -58,7 +58,7 @@ test("triage per-stage (XI-01): collect and analyze with the same caller-supplie
   assert.deepEqual(analyze.json.artifacts, ["reports/ai/ai-report.json"]);
 });
 
-test("triage per-stage (XI-01): persisted context cannot be rebound to a fresh id (exit 4, no report)", async () => {
+test("triage per-stage (XI-01): persisted context cannot be rebound to a fresh id (exit 4, no report)", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const root = makeRoot(TRIAGE, { playwrightReport: true });
   assert.equal((await runCli(["triage", "collect", "--root", root], { env: hermeticEnv(local(ID_A)) })).code, 0);
   const r = await runCli(["triage", "analyze", "--root", root, "--json"], { env: hermeticEnv(local(ID_B)) });
@@ -68,7 +68,7 @@ test("triage per-stage (XI-01): persisted context cannot be rebound to a fresh i
   assert.equal(fs.existsSync(path.join(root, "reports", "ai", "ai-report.json")), false);
 });
 
-test("triage per-stage (XI-01): the stage's own grammar check refuses an invalid caller-supplied identity (exit 5)", async () => {
+test("triage per-stage (XI-01): the stage's own grammar check refuses an invalid caller-supplied identity (exit 5)", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const root = makeRoot(TRIAGE, { playwrightReport: true });
   for (const env of [{ QA_AI_INVOCATION_MODE: "local-v2", QA_AI_INVOCATION_ID: ID_A }, local("not-hex")]) {
     const r = await runCli(["triage", "collect", "--root", root, "--json"], { env: hermeticEnv(env) });
@@ -78,7 +78,7 @@ test("triage per-stage (XI-01): the stage's own grammar check refuses an invalid
   assert.equal(fs.existsSync(path.join(root, "reports", "ai", "context.json")), false);
 });
 
-test("triage (XI-01): github-actions-v1 is honored from the platform tuple and never fabricated", async () => {
+test("triage (XI-01): github-actions-v1 is honored from the platform tuple and never fabricated", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const root = makeRoot(TRIAGE, { playwrightReport: true });
   const gh = { GITHUB_ACTIONS: "true", GITHUB_REPOSITORY: "synthetic-owner/synthetic-repo", GITHUB_SHA: "a".repeat(40), GITHUB_RUN_ID: "1001", GITHUB_RUN_ATTEMPT: "1" };
   const r = await runCli(["triage", "run", "--offline", "--root", root, "--json"], { env: hermeticEnv(gh) });
@@ -92,14 +92,14 @@ test("triage (XI-01): github-actions-v1 is honored from the platform tuple and n
   assert.equal(broken.json.errors[0].code, "INVOCATION_IDENTITY_REFUSED");
 });
 
-test("triage analyze: a missing context is refused as input (exit 4)", async () => {
+test("triage analyze: a missing context is refused as input (exit 4)", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const root = makeRoot(TRIAGE);
   const r = await runCli(["triage", "analyze", "--root", root, "--json"], { env: hermeticEnv(local(ID_A)) });
   assert.equal(r.code, 4, r.stderr);
   assert.equal(r.json.errors[0].code, "TRIAGE_INPUT_REFUSED");
 });
 
-test("triage analyze (XI-02): a context carrying embedded history is refused (exit 4)", async () => {
+test("triage analyze (XI-02): a context carrying embedded history is refused (exit 4)", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const root = makeRoot(TRIAGE, { playwrightReport: true });
   assert.equal((await runCli(["triage", "collect", "--root", root], { env: hermeticEnv(local(ID_A)) })).code, 0);
   const file = path.join(root, "reports", "ai", "context.json");
@@ -111,7 +111,7 @@ test("triage analyze (XI-02): a context carrying embedded history is refused (ex
   assert.match(r.json.errors[0].message, /TRIAGE_CONTEXT_EMBEDDED_HISTORY/);
 });
 
-test("triage analyze (TSB-F07): an over-bound persisted context is refused before parsing (exit 4)", async () => {
+test("triage analyze (TSB-F07): an over-bound persisted context is refused before parsing (exit 4)", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const root = makeRoot(TRIAGE);
   fs.mkdirSync(path.join(root, "reports", "ai"), { recursive: true });
   fs.writeFileSync(path.join(root, "reports", "ai", "context.json"), Buffer.alloc(8 * 1024 * 1024 + 1, 0x20));
@@ -120,7 +120,7 @@ test("triage analyze (TSB-F07): an over-bound persisted context is refused befor
   assert.match(r.json.errors[0].message, /TRIAGE_ARTIFACT_TOO_LARGE/);
 });
 
-test("triage history (XI-02): without GITHUB_TOKEN it writes the bounded unavailable marker - never fabricated zero history - and makes no network call", async () => {
+test("triage history (XI-02): without GITHUB_TOKEN it writes the bounded unavailable marker - never fabricated zero history - and makes no network call", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const root = makeRoot(TRIAGE);
   const r = await runCli(["triage", "history", "--root", root, "--json"], { env: hermeticEnv({ TEST_BROWSER: "chromium" }) });
   assert.equal(r.code, 0, r.stderr);
@@ -129,14 +129,14 @@ test("triage history (XI-02): without GITHUB_TOKEN it writes the bounded unavail
   assert.equal(history.passes, undefined);
 });
 
-test("triage aggregate: with no browser inputs it is a successful no-op", async () => {
+test("triage aggregate: with no browser inputs it is a successful no-op", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const root = makeRoot(TRIAGE);
   const r = await runCli(["triage", "aggregate", "--root", root, "--json"], { env: hermeticEnv(local(ID_A)) });
   assert.equal(r.code, 0, r.stderr);
   assert.deepEqual(r.json.artifacts, []);
 });
 
-test("triage: a frameworkRuntime bound to the config flows into the collect stage (validated values only)", async () => {
+test("triage: a frameworkRuntime bound to the config flows into the collect stage (validated values only)", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const config = baseConfig({
     capabilities: { triage: true },
     frameworkRuntime: {
@@ -229,7 +229,7 @@ const MALFORMED_MODEL_OUTPUTS = [
   '{"results":\r\nSECRETFRAG\r\n"}',
 ];
 
-test("C1-01: a multiline malformed model response never reaches stdout, stderr or errors[] (exit 6, PROVIDER_FAILURE, bounded)", async () => {
+test("C1-01: a multiline malformed model response never reaches stdout, stderr or errors[] (exit 6, PROVIDER_FAILURE, bounded)", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const root = makeRoot(TRIAGE);
   for (const raw of MALFORMED_MODEL_OUTPUTS) {
     const detail = parserMessage(raw);

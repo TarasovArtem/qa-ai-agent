@@ -3,8 +3,10 @@
 /**
  * AISEC-7 H-01 (triage), H-04 (triage), H-05 (XI-01), H-06 (XI-02), H-07.
  *
- * The XI cases drive the SUPPORTED public entry `require("scripts/ai").
- * analyzeFailure.main` against synthetic temp roots. The provider it creates
+ * The XI cases drive the analyzer entry `analyze-failure.js` `main` against
+ * synthetic temp roots. R1-B6 removed it from the public barrel (it was
+ * re-exported there by reference as `analyzeFailure.main`); the function
+ * under test is the same object, now loaded from its own module. The provider it creates
  * is MockProvider (no network, ever); the harness wraps
  * MockProvider.prototype.analyze for the duration of one call to observe the
  * exact prompt at the actual consumer. These cases require config.js to have
@@ -46,7 +48,7 @@ test.after = nodeTest.after;
 
 fx.invocationEnv.useHermeticLocalInvocation({ beforeEach: nodeTest.beforeEach, afterEach: nodeTest.afterEach });
 
-const publicApi = require(path.join(fx.AI, "index.js"));
+const analyzeFailureModule = require(path.join(fx.AI, "analyze-failure.js"));
 const config = require(path.join(fx.AI, "config.js"));
 const { MockProvider } = require(path.join(fx.AI, "providers", "mock-provider.js"));
 const { ProviderError, PROVIDER_ERROR_CODES } = require(path.join(fx.AI, "providers", "provider-error.js"));
@@ -100,7 +102,7 @@ async function runPublicMain({ profileId, root }) {
   console.error = (...args) => errors.push(args.join(" "));
   let exitCode;
   try {
-    await publicApi.analyzeFailure.main({ projectProfile: fx.projectProfile(profileId), repositoryRoot: root });
+    await analyzeFailureModule.main({ projectProfile: fx.projectProfile(profileId), repositoryRoot: root });
   } finally {
     MockProvider.prototype.analyze = original;
     console.error = originalError;

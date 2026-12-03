@@ -9,10 +9,12 @@
  *   (cwd = external root, so the default root is exercised; no --root).
  *
  * Proves: --version, --help, config validate, info, requirements check
- * (allowed Stage 1 command), triage run --offline (supported triage route,
- * mock provider), reserved refusal, root/subpath API intact, deep package
- * imports of CLI modules rejected, no dependence on the source checkout or
- * repository-relative developer paths, installed package not mutated.
+ * (allowed Stage 1 command), the R1-B6 refusal of all five triage commands
+ * (exit 5 even though the target config opts in; no triage artifact),
+ * reserved refusal, root/subpath API intact (without the four removed triage
+ * namespaces), deep package imports of CLI modules rejected, no dependence on
+ * the source checkout or repository-relative developer paths, installed
+ * package not mutated.
  *
  * Offline and deterministic: the tarball is local, the provider is mock,
  * the History stage is not used, no credentials exist. The npx process runs
@@ -130,10 +132,13 @@ test("external CLI: npx qa-agent --version prints the packed version", () => {
   assert.equal(r.stdout.trim(), pkg.version);
 });
 
-test("external CLI: npx qa-agent --help succeeds", () => {
+test("external CLI: npx qa-agent --help succeeds and lists triage only as disabled in this release", () => {
   const r = npx("--help");
   assert.equal(r.code, 0, r.stderr);
-  assert.match(r.stdout, /triage run/);
+  const [commands, rest] = r.stdout.split("Disabled in this release (exit 5):");
+  assert.ok(rest, "the help has a disabled-in-this-release section");
+  assert.doesNotMatch(commands, /triage/, "no triage command is listed as supported");
+  for (const stage of ["collect", "history", "aggregate", "analyze", "run"]) assert.match(rest, new RegExp(`triage ${stage} .*\\[R1-B6\\]`));
 });
 
 test("external CLI: config validate succeeds against the target-owned config (default root = cwd)", () => {
@@ -146,7 +151,7 @@ test("external CLI: info --json reports the installed product and capability sta
   const r = npx("info --json");
   assert.equal(r.code, 0, r.stderr);
   assert.deepEqual(r.json.product, { name: pkg.name, version: pkg.version });
-  assert.deepEqual(r.json.capabilities.triage, { requested: true, available: true });
+  assert.deepEqual(r.json.capabilities.triage, { requested: true, available: false, reason: "CAPABILITY_NOT_ENABLED_IN_RELEASE" });
   assert.equal(r.json.provider.effective, "mock");
 });
 
@@ -159,13 +164,24 @@ test("external CLI: requirements check --offline writes the deterministic report
   assert.equal(report.testDesigns.length, 1);
 });
 
-test("external CLI: triage run --offline completes collect -> analyze in isolated children from the installed package", () => {
-  const r = npx("triage run --offline --json");
-  assert.equal(r.code, 0, r.stderr);
-  assert.deepEqual(r.json.stages, ["collect", "analyze"]);
-  const report = JSON.parse(fs.readFileSync(path.join(external, "reports", "ai", "ai-report.json"), "utf8"));
-  assert.equal(report.analysis.provider, "mock");
-  assert.ok(report.results.length > 0);
+// R1-B6: the target config requests capabilities.triage, the Playwright
+// report triage would read is present, and the mock provider is allowed -
+// every precondition of the former supported route holds. All five triage
+// commands are still refused at step 1 and nothing is written.
+test("external CLI (R1-B6): all five triage commands are refused with exit 5 from the installed package despite the config opt-in; no triage artifact is written", () => {
+  for (const args of ["triage collect", "triage history", "triage aggregate", "triage analyze", "triage run --offline", "triage run --history"]) {
+    const r = npx(`${args} --json`);
+    assert.equal(r.code, 5, `${args}: ${r.stderr}`);
+    assert.equal(r.json.ok, false, args);
+    assert.deepEqual(r.json.artifacts, [], args);
+    assert.deepEqual(r.json.errors.map((e) => e.code), ["CAPABILITY_NOT_ENABLED_IN_RELEASE"], args);
+    assert.match(r.stderr, /\[CAPABILITY_NOT_ENABLED_IN_RELEASE\]/, args);
+    assert.doesNotMatch(r.stderr, /\[ai:/, `${args}: no triage stage ran`);
+  }
+  assert.equal(fs.existsSync(path.join(external, "reports", "ai")), false, "no triage report directory");
+  const help = npx("triage run --help");
+  assert.equal(help.code, 0, help.stderr);
+  assert.match(help.stdout, /Not enabled in this release \(R1-B6\); always exits 5 with CAPABILITY_NOT_ENABLED_IN_RELEASE/);
 });
 
 test("external CLI: a reserved command is refused with exit 5 from the installed package", () => {
@@ -178,7 +194,7 @@ test("external CLI: the public API is intact and CLI modules are not importable 
   const runner = path.join(external, "probe.js");
   fs.writeFileSync(
     runner,
-    `const out = { root: Object.keys(require("qa-ai-agent")).length, deep: {} };
+    `const out = { root: Object.keys(require("qa-ai-agent")).sort(), deep: {} };
      for (const s of ["qa-ai-agent/scripts/ai/cli/cli.js", "qa-ai-agent/scripts/ai/cli/qa-agent.js", "qa-ai-agent/scripts/ai/cli/stage-runner.js", "qa-ai-agent/scripts/ai/cli/config-file"]) {
        try { require(s); out.deep[s] = "loaded"; } catch (e) { out.deep[s] = e.code; }
      }
@@ -187,17 +203,20 @@ test("external CLI: the public API is intact and CLI modules are not importable 
   const r = spawnSync(process.execPath, [runner], { cwd: external, env: minimalEnv(), encoding: "utf8", shell: false });
   assert.equal(r.status, 0, r.stderr);
   const out = JSON.parse(r.stdout);
-  assert.equal(out.root, 19, "exactly the 19 public root names");
+  assert.equal(out.root.length, 15, "exactly the 15 public root names");
+  for (const name of ["aggregateBrowserContext", "analyzeFailure", "collectContext", "collectHistory"]) assert.equal(out.root.includes(name), false, `${name} is not exported (R1-B6)`);
   for (const [spec, code] of Object.entries(out.deep)) assert.equal(code, "ERR_PACKAGE_PATH_NOT_EXPORTED", spec);
 });
 
 test("external CLI: no output or artifact references the source checkout; the installed package was not mutated", () => {
   const checkout = [REPO_ROOT, REPO_ROOT.split(path.sep).join("/"), JSON.stringify(REPO_ROOT).slice(1, -1)];
   for (const args of ["info --json", "config validate --json", "triage run --offline --json"]) {
+    // triage run is refused (R1-B6); its refusal output is checked too.
     const r = npx(args);
     for (const needle of checkout) assert.equal((r.stdout + r.stderr).includes(needle), false, `${args} references the checkout`);
   }
-  for (const rel of ["reports/ai/context.json", "reports/ai/ai-report.json", "reports/qa-agent/requirements/requirements-check.json"]) {
+  for (const rel of ["reports/ai/context.json", "reports/ai/ai-report.json"]) assert.equal(fs.existsSync(path.join(external, ...rel.split("/"))), false, `${rel} must not exist (R1-B6)`);
+  for (const rel of ["reports/qa-agent/requirements/requirements-check.json"]) {
     const text = fs.readFileSync(path.join(external, ...rel.split("/")), "utf8");
     for (const needle of checkout) assert.equal(text.includes(needle), false, `${rel} references the checkout`);
   }

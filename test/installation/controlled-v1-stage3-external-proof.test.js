@@ -313,7 +313,8 @@ test("Stage 3 external: Stage 3 and CLI modules are denied through the package s
   const r = spawnSync(process.execPath, [probe], { cwd: external, env: minimalEnv(), encoding: "utf8", shell: false });
   assert.equal(r.status, 0, r.stderr);
   const out = JSON.parse(r.stdout);
-  assert.equal(out.root.length, 19);
+  assert.equal(out.root.length, 15, "R1-B6: 15 root names, no triage namespace");
+  for (const name of ["aggregateBrowserContext", "analyzeFailure", "collectContext", "collectHistory"]) assert.equal(out.root.includes(name), false, name);
   for (const [s, ok] of Object.entries(out.subpaths)) assert.equal(ok, true, s);
   for (const [s, code] of Object.entries(out.deep)) assert.equal(code, "ERR_PACKAGE_PATH_NOT_EXPORTED", s);
 });

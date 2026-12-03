@@ -1028,10 +1028,15 @@ test("aggregator: in github-actions-v1 a context from another attempt of the sam
 // 8. Public / package surface
 // =============================================================================
 
-test("public surface: the contract is internal - no root export, exported signatures unchanged", () => {
-  assert.deepEqual(Object.keys(publicApi.analyzeFailure), ["main"]);
-  assert.deepEqual(Object.keys(publicApi.collectContext).sort(), ["main", "runCli"]);
-  assert.deepEqual(Object.keys(publicApi.aggregateBrowserContext), ["main"]);
+test("public surface: the contract is internal - no root export; R1-B6 removed the triage stage namespaces from the barrel, the stage signatures are unchanged", () => {
+  for (const name of ["analyzeFailure", "collectContext", "collectHistory", "aggregateBrowserContext"]) {
+    assert.equal(Object.prototype.hasOwnProperty.call(publicApi, name), false, `${name} is not exported (R1-B6)`);
+  }
+  assert.equal(typeof analyzeFailure.main, "function");
+  assert.equal(typeof collectContext.main, "function");
+  assert.equal(typeof collectContext.runCli, "function");
+  assert.equal(typeof collectHistory.main, "function");
+  assert.equal(typeof aggregateBrowserContext.main, "function");
   const exported = JSON.stringify(Object.keys(publicApi));
   for (const name of Object.keys(contract)) assert.ok(!exported.includes(`"${name}"`), name);
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "package.json"), "utf8"));

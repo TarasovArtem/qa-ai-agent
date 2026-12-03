@@ -17,7 +17,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const { cleanupScratch, baseConfig, makeRoot, hermeticEnv, runCli, spawnRecorder } = require("../../helpers/qa-agent-cli");
+const { cleanupScratch, baseConfig, makeRoot, hermeticEnv, runCli, spawnRecorder, TRIAGE_ROUTE_DORMANT } = require("../../helpers/qa-agent-cli");
 
 after(cleanupScratch);
 
@@ -52,7 +52,7 @@ function assertNoSentinelAnywhere(result, root, label) {
   }
 }
 
-test("SEC: triage run with hostile NODE_OPTIONS/NODE_PATH and sentinel secrets succeeds - proving none is inherited - and leaks nothing", async () => {
+test("SEC: triage run with hostile NODE_OPTIONS/NODE_PATH and sentinel secrets succeeds - proving none is inherited - and leaks nothing", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const root = makeRoot(baseConfig({ capabilities: { triage: true } }), { playwrightReport: true });
   const spy = spawnRecorder();
   const r = await runCli(["triage", "run", "--root", root, "--json"], { env: hermeticEnv(SENTINEL_ENV), spawnImpl: spy.impl });
@@ -68,7 +68,7 @@ test("SEC: triage run with hostile NODE_OPTIONS/NODE_PATH and sentinel secrets s
   assertNoSentinelAnywhere(r, root, "triage run");
 });
 
-test("SEC: --offline triage passes neither secret family to any stage", async () => {
+test("SEC: --offline triage passes neither secret family to any stage", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const root = makeRoot(baseConfig({ capabilities: { triage: true } }), { playwrightReport: true });
   const spy = spawnRecorder();
   const r = await runCli(["triage", "run", "--offline", "--root", root, "--json"], { env: hermeticEnv(SENTINEL_ENV), spawnImpl: spy.impl });
@@ -79,7 +79,7 @@ test("SEC: --offline triage passes neither secret family to any stage", async ()
   assertNoSentinelAnywhere(r, root, "offline triage");
 });
 
-test("SEC: an allowed network provider receives AI_API_KEY only in the analyze stage, never GITHUB_TOKEN; collect receives neither", async () => {
+test("SEC: an allowed network provider receives AI_API_KEY only in the analyze stage, never GITHUB_TOKEN; collect receives neither", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const root = makeRoot(baseConfig({ capabilities: { triage: true }, providers: { allow: ["groq"] } }), { playwrightReport: true });
   const spy = spawnRecorder({ fake: true });
   const r = await runCli(["triage", "run", "--root", root, "--json"], { env: hermeticEnv({ ...SENTINEL_ENV, AI_PROVIDER: "groq" }), spawnImpl: spy.impl });
@@ -92,7 +92,7 @@ test("SEC: an allowed network provider receives AI_API_KEY only in the analyze s
   assert.doesNotMatch(r.stdout + r.stderr, SENTINEL_PATTERN);
 });
 
-test("SEC: the History stage receives GITHUB_TOKEN but never the AI secret family", async () => {
+test("SEC: the History stage receives GITHUB_TOKEN but never the AI secret family", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const root = makeRoot(baseConfig({ capabilities: { triage: true } }));
   const spy = spawnRecorder({ fake: true });
   const r = await runCli(["triage", "history", "--root", root, "--json"], { env: hermeticEnv(SENTINEL_ENV), spawnImpl: spy.impl });
@@ -120,12 +120,17 @@ test("SEC: refusals and errors never echo secrets (provider not allowed, offline
 
 test("SEC: a secret-like value placed in the config is refused and never echoed", async () => {
   const root = makeRoot({ ...baseConfig(), apiKey: "SENTINEL_CONFIG_SECRET" });
-  for (const argv of [["config", "validate"], ["info"], ["triage", "run"]]) {
+  for (const argv of [["config", "validate"], ["info"], ["requirements", "check"]]) {
     const r = await runCli([...argv, "--root", root, "--json"]);
     assert.equal(r.code, 3, argv.join(" "));
     assert.equal(r.json.errors[0].code, "CONFIG_SCHEMA_INVALID");
     assert.doesNotMatch(r.stdout + r.stderr, SENTINEL_PATTERN);
   }
+  // R1-B6: triage run is refused at step 1 and never reads the config at all.
+  const triage = await runCli(["triage", "run", "--root", root, "--json"]);
+  assert.equal(triage.code, 5);
+  assert.equal(triage.json.errors[0].code, "CAPABILITY_NOT_ENABLED_IN_RELEASE");
+  assert.doesNotMatch(triage.stdout + triage.stderr, SENTINEL_PATTERN);
 });
 
 test("SEC: the requirements check report never contains environment values", async () => {
