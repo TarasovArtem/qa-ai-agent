@@ -278,3 +278,17 @@ This document does not by itself:
 - grant autonomous merge/publish authority.
 
 Those remain separate lifecycle actions under WIP=1 and the repository governance contract.
+
+## R1 scope amendment — execution by the consumer
+
+The Product Owner approved the first Controlled Agent R1 scope without built-in test execution on 2026-12-03. Once enacted, this amendment and Release Contract v2 govern the release. Release Contract v1.0 is retained as historical evidence.
+
+For this R1 scope, §3 prerequisite 6 is deferred to a future decision that explicitly enables controlled built-in execution. The independently assessed supported execution environment remains mandatory before such enablement. D9.4 and IB-1 remain open for that work.
+
+§3 prerequisite 9 requires `qa-agent-demo` to prove the external installed-consumer chain through the supported product surface. Each isolated pilot run includes approval and approved-byte application. The external runner is selected and invoked by the consumer or its CI. Its results provide evidence of generated test executability within the pilot.
+
+For §4, the v2 matrix governs R1 acceptance. RC-08 is deferred. The disabled execution path must be independently evidenced under RC-08-D and §3.1, including all applicable alternative supported entrypoints. The reserved `qa-agent execute` entrypoint preserves fixed refusal with exit 5. The release-specific enabled and disabled capability inventory must match the exact candidate.
+
+§3 prerequisites 1–5, 7–8, and 10–11 remain applicable to the approved scope. In particular, AISEC-7 and Type & Schema Boundary Audit remain distinct gates. Approval authenticity, approved-bytes equality, scope-applicable findings, productization, the independent release dossier and the exact-candidate release grant retain their requirements.
+
+R1 remains NOT RELEASE READY / NOT APPROVED. Execute remains DISABLED. Implementation, activation and publication require separate authority.
