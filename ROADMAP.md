@@ -229,10 +229,9 @@ and README's own RTI section for the full RTI evidence chain.
 Technical Preview Release (TPR):          SUSPENDED / NOT RELEASED
                                           (Issue #199 OPEN; G1 PARTIAL / NOT QUALIFIED)
 QA AI Agent v1.0 Controlled Agent (R1):   PRIMARY PRIORITY / NOT RELEASE READY / NOT APPROVED
-Release Contract v1.0 (RC-01..RC-12):     RECOVERED WORKING NORMATIVE BASELINE, PO-CONFIRMED
-                                          2026-11-24 (docs/controlled-v1-release-contract-v1.md;
-                                          not byte-identical to the 2026-10-01 original)
-Controlled-v1 Stage 5 — execute:          READY / IMPLEMENTATION NOT AUTHORIZED
+Release Contract v2:                      MERGED / POST-MERGE CERTIFIED (PR #319)
+Built-in controlled execution (RC-08):    DEFERRED FROM FIRST R1
+Controlled-v1 Stage 5 — execute:          IMPLEMENTATION NOT AUTHORIZED
 qa-agent execute:                         DISABLED
 WIP:                                      1
 ```
@@ -243,12 +242,12 @@ WIP:                                      1
    - TPR G1 remains PARTIAL / NOT QUALIFIED. B3 remains OPEN. The TPIPE and adversarial HTTP-parser residuals remain NOT ACCEPTED. No G2..G5 acceptance is claimed.
    - The operator-run GW-1 live-design attempts of 2026-11-24 (three attempts, each FAILED / CONSUMED, with provider-side unavailability recorded for attempts 2 and 3) produced no TPR PASS. Their evidence is operator-local and is not part of this repository.
    - Resuming TPR needs a separate PO decision.
-2. **R1 is the primary delivery priority.** All `RC-01`..`RC-12` criteria and the general release conditions of the [Release Contract](docs/controlled-v1-release-contract-v1.md) apply. So do the mandatory prerequisites 1–11 and the AISEC-6 / SADR-11 dossier of the [release-model decision](docs/controlled-v1-release-model-owner-decision-v1.md) §3 / §3.1.
+2. **R1 is the primary delivery priority.** [Release Contract v2](docs/controlled-v1-release-contract-v2.md) and the [release-model amendment](docs/controlled-v1-release-model-owner-decision-v1.md#r1-scope-amendment--execution-by-the-consumer) govern the first release. Human approval and approved-byte application remain in scope. The consumer or its CI runs generated E2E tests in the isolated pilot. RC-08 is deferred. RC-08-D requires evidence that built-in execution is disabled. Applicable security and governance prerequisites and the AISEC-6 / SADR-11 dossier remain required. See the [post-merge lifecycle record](docs/controlled-v1-release-contract-v2.md#5-post-merge-lifecycle-record-2026-12-03). Release Contract v1.0 is retained as historical evidence.
 3. **Compatible TPR / R1 qualification is consolidated.**
    - Checks common to the TPR acceptance checklist and the R1 release conditions are run **once**, on the exact R1 release-candidate identity, rather than in two separate chains: installation, requirements, design / plan / generate, review / approval / apply, reporting, repeatability, negative scenarios and security screening.
    - Consolidation removes no requirement. It does not reduce the three consecutive successful runs or the two negative scenarios.
    - Evidence from earlier candidates, including TPR `2.0.1`, stays historical and is not R1 qualification.
-   - A human-triggered external Playwright run is not `RC-08` / Stage 5 evidence.
+   - External E2E execution by the consumer or its CI is part of the RC-06 and GC-1 pilot evidence under v2. RC-08 remains deferred and Stage 5 built-in execution qualification remains outstanding.
 4. **Mandatory security and governance gates are preserved:**
    - independent review;
    - exact-head CI;

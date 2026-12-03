@@ -42,3 +42,20 @@ Controlled Agent R1 устанавливается в сторонний про�
 - Release evidence связывается с точным кандидатом и применимой областью. Исторические результаты WP2, TPR и предыдущих кандидатов сохраняются как evidence своей идентичности.
 - Публикация требует отдельного решения PO на точный кандидат после прохождения применимых ворот. До этого R1 остаётся **NOT RELEASE READY / NOT APPROVED**. Execute — **DISABLED**.
 - Дальнейшие изменения критериев и общих условий требуют явного решения PO и новой версии контракта.
+
+## 5. Post-merge lifecycle record (2026-12-03)
+
+**Статус — MERGED / POST-MERGE CERTIFIED** для нормативного объёма первого Controlled Agent R1. PO отдельно утвердил объём, разрешил documentation-only PR, merge и синхронизацию lifecycle.
+
+| Evidence | Verified identity / disposition |
+|---|---|
+| PR | [#319](https://github.com/TarasovArtem/qa-ai-agent/pull/319) |
+| Reviewed HEAD | `9c1d23534b7c961a690c2e764a22dbf70c95c51b` |
+| Reviewed and merged TREE | `419aa45f60a478ef4ccedf3c130352a6873f0ebc` |
+| Merge | `e02bec137d76d19f7f5cd5cb9295656e551743f0` (STANDARD_TWO_PARENT) |
+| Ordered parents | `6f1042b307f9376cda9a867fb640e090b0d75394`, then reviewed HEAD |
+| Normative delta review | NORMATIVE_DELTA_APPROVED, no confirmed findings (supplied report) |
+| Exact-head CI | [47115360370](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/47115360370), pull_request, attempt 1, 7/7 SUCCESS |
+| Automatic post-merge push CI | [47120206567](https://github.com/TarasovArtem/qa-ai-agent/actions/runs/47120206567), push to main, exact merge SHA, attempt 1, 7/7 SUCCESS |
+
+Release Contract v2 и поправка к release model действуют. RC-08 отложен. RC-08-D, внешний пилот и остальные применимые критерии требуют доказательств на точном release candidate. D9.4 и IB-1 остаются открытыми для будущего встроенного выполнения. Execute DISABLED. R1 NOT RELEASE READY / NOT APPROVED. TPR SUSPENDED / NOT RELEASED. WIP = 1.
