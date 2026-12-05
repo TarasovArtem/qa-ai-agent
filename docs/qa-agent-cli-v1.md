@@ -29,7 +29,7 @@ or publication.
 
 | Surface | State |
 |---|---|
-| `exports` | **unchanged** — the same five keys and targets; 19 root names |
+| `exports` | **unchanged** — the same five keys and targets; 19 root names at Stage 4B. **R1-B6:** 15 root names — `collectContext`, `collectHistory`, `analyzeFailure`, `aggregateBrowserContext` removed (breaking under productization contract §15.2; version `2.0.1` unchanged, decision OPEN with the PO; [R1-B6 delta](controlled-v1-productization-contract-v1.md#r1-b6-delta-triage-not-enabled-in-this-release)) |
 | `bin` | **added**: `qa-agent` → `scripts/ai/cli/qa-agent.js` (not exported; requiring it is unsupported) |
 | Supported entrypoints | `exports ∪ bin` (package-surface minimality is computed over this union) |
 | Tarball | unchanged 103-file Stage 4A inventory (closed list, tested; [`package-surface-v5.md`](package-surface-v5.md)) |
@@ -52,11 +52,11 @@ npx qa-agent --version
 | `info [--json]` | baseline | reported only, never constructed | valid (contradiction reported) | nothing |
 | `config validate` | baseline | reported only | valid | nothing |
 | `requirements check` | baseline (deterministic RTI-2→5) | none | valid | `<output.dir>/requirements/requirements-check.json` |
-| `triage collect` | `capabilities.triage` | none | valid | `reports/ai/context.json` |
-| `triage history` | `capabilities.triage` | none (GitHub API) | **refused (5)** | `reports/ai/history.json` |
-| `triage aggregate` | `capabilities.triage` | none | valid | `reports/ai/context.json`, `history.json` |
-| `triage analyze` | `capabilities.triage` | effective provider | valid with `mock` | `reports/ai/ai-report.json` |
-| `triage run [--history]` | `capabilities.triage` | effective provider | valid without `--history` | collect → [history] → analyze |
+| `triage collect` | `capabilities.triage` — **disabled in this release (R1-B6)** | none | valid | `reports/ai/context.json` |
+| `triage history` | `capabilities.triage` — **disabled in this release (R1-B6)** | none (GitHub API) | **refused (5)** | `reports/ai/history.json` |
+| `triage aggregate` | `capabilities.triage` — **disabled in this release (R1-B6)** | none | valid | `reports/ai/context.json`, `history.json` |
+| `triage analyze` | `capabilities.triage` — **disabled in this release (R1-B6)** | effective provider | valid with `mock` | `reports/ai/ai-report.json` |
+| `triage run [--history]` | `capabilities.triage` — **disabled in this release (R1-B6)** | effective provider | valid without `--history` | collect → [history] → analyze |
 | `design` | `capabilities.design` | **generative** (`groq`/`gemini`) | **refused (5)** | new run `<output.dir>/runs/<runId>/` (manifest + design artifacts) |
 | `plan --run <id>` | `capabilities.plan` | **generative** | **refused (5)** | plan artifacts in the run |
 | `generate --run <id>` | `capabilities.generate` | **generative** | **refused (5)** | GeneratedChangeSet + review package in the run (proposal only) |
@@ -64,6 +64,16 @@ npx qa-agent --version
 | `review record --run <id> --package <NNNN>` | `capabilities.reviewRecord` | none | valid | durable whole-package decision and manifest ledger, after TAP-2 |
 | `apply --run <id> --package <NNNN>` | `capabilities.apply` | none | valid | one canonical #23F attempt and durable outcome, after same-principal approval and confirmation |
 | `execute` | reserved (OD-06 design certified; Stage 5 not authorized) | — | — | none — fixed refusal, exit 5 |
+
+Release-disabled commands (R1-B6): `triage collect`, `triage history`,
+`triage aggregate`, `triage analyze` and `triage run` are refused at step 1
+like reserved commands — exit 5, `CAPABILITY_NOT_ENABLED_IN_RELEASE`,
+`"<command>" is not enabled in this release (R1-B6).` — also with
+`"capabilities": { "triage": true }`. The rest of the argv is not
+interpreted, and nothing is read, spawned, called or written. `--help` for
+them stays available (exit 0) and states the refusal; top-level help lists
+them under "Disabled in this release (exit 5)". The Provider, `--offline`
+and Writes columns above describe the dormant route. See the [R1-B6 delta](controlled-v1-productization-contract-v1.md#r1-b6-delta-triage-not-enabled-in-this-release).
 
 Reserved commands return `CAPABILITY_NOT_ENABLED_IN_RELEASE` without reading
 the root, the config or any other input, and load no review-gate, `#22`/`#23`
@@ -134,6 +144,10 @@ differ on a symlinked `requirements.path` leaf:
 A known capability that the release does not enable (e.g. `"execute": true`) is
 schema-valid: `config validate` exits 0 and reports
 `requested: true, available: false` with the reason; invoking it exits 5.
+Since R1-B6 this also applies to `"triage": true`: `info` and
+`config validate` report triage `available: false` with
+`CAPABILITY_NOT_ENABLED_IN_RELEASE`, and `config validate` emits the warning
+`capability "triage" is requested but not available (CAPABILITY_NOT_ENABLED_IN_RELEASE).`
 
 ## 4. Normative validation order (ARCH-PROD-C1-m01)
 
@@ -142,7 +156,7 @@ child, provider, network call or write happens before step 13.
 
 | # | Step | Exit |
 |---:|---|---:|
-| 1 | CLI syntax / usage (reserved commands stop here: fixed refusal, 5) | 2 |
+| 1 | CLI syntax / usage (reserved and release-disabled commands — `triage *` since R1-B6 — stop here: fixed refusal, 5) | 2 |
 | 2 | root resolution | 3 |
 | 3 | bounded config load | 3 |
 | 4 | config structural + semantic validation (+ `QA_FRAMEWORK` vs config for triage) | 3 |
@@ -162,7 +176,8 @@ or `--offline` → exit 5 `CAPABILITY_REQUIRES_GENERATIVE_PROVIDER`. Step 6 is
 enforced for `requirements check`, `triage *`, the generative commands and
 `review show`, `review record` and `apply`; `info` and `config validate` report it. For the generative
 commands, every run/artifact input check (exit 4) and the run-directory write
-authorization (exit 5) also complete before step 13.
+authorization (exit 5) also complete before step 13. While R1-B6 disables
+triage, `triage *` stops at step 1 and never reaches steps 2–13.
 Stage 4 retains its product-owned release gate before config access, then
 config/containment, offline contradiction and opt-in enforcement, followed by
 the unchanged Stage 4A CI, terminal, principal, run, approval and durability
@@ -196,7 +211,9 @@ Every triage stage runs as `process.execPath scripts/ai/cli/stage-runner.js
 no `npm run`, no PATH lookup of the entrypoint. The CLI parent never loads
 `scripts/ai/config.js`, a provider, or a stage module; those snapshot
 `AI_*` at load time and are loaded only in the child, whose environment
-already equals the parent's decision.
+already equals the parent's decision. While R1-B6 disables triage the CLI
+never spawns the stage runner; the runner requires the internal triage modules
+directly (not the root API) and is kept for the dormant route.
 
 The child environment is built from `{}`:
 
@@ -215,6 +232,9 @@ matching is case-insensitive on Windows. Node adds its own IPC channel keys
 (`NODE_CHANNEL_*`) to the child.
 
 ## 8. Triage trust (XI-01, XI-02, TSB-F04/F06/F07)
+
+R1-B6: this section describes the dormant route; `triage *` is
+release-disabled (see §2).
 
 `triage run` (local) generates one fresh 128-bit CSPRNG id per logical run and
 passes it to every stage; ambient `QA_AI_INVOCATION_*` alongside `triage run`

@@ -13,6 +13,12 @@ the physical distribution policy and its fail-closed invariants, the ACG-A3
 adapter, the deep-import policy and the verification list — `package-surface-v2.md`
 remains authoritative and is intentionally left unedited by this change.
 
+> **R1-B6 delta (current; this record is historical and otherwise unchanged):**
+> `collectContext`, `collectHistory`, `analyzeFailure` and
+> `aggregateBrowserContext` are removed from the root API (19 → 15 names) and
+> the `qa-agent triage *` commands are disabled in this release. See the
+> [R1-B6 delta](controlled-v1-productization-contract-v1.md#r1-b6-delta-triage-not-enabled-in-this-release).
+
 ## What changed from v2
 
 One supported root symbol keeps its name and call signature but changes

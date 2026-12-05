@@ -13,6 +13,12 @@ narrows A-1's physical exclusion.
 Governing design: [`controlled-v1-productization-contract-v1.md`](controlled-v1-productization-contract-v1.md)
 §9, §9.1, §10.2, §10.4.5, §18, §21.
 
+> **R1-B6 delta (current; this record is historical and otherwise unchanged):**
+> `collectContext`, `collectHistory`, `analyzeFailure` and
+> `aggregateBrowserContext` are removed from the root API (19 → 15 names) and
+> the `qa-agent triage *` commands are disabled in this release. See the
+> [R1-B6 delta](controlled-v1-productization-contract-v1.md#r1-b6-delta-triage-not-enabled-in-this-release).
+
 ## 1. Baseline
 
 ```text

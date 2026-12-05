@@ -19,6 +19,7 @@ Current implementation state:
 ```text
 Stage 1 — CLI/config shell:                  COMPLETE_ON_MAIN
 Stage 2 — triage:                            COMPLETE_ON_MAIN
+  R1-B6 delta:                               triage NOT ENABLED IN THIS RELEASE; root API 19 → 15
 Stage 3 — design/plan/generate/review show:   COMPLETE_ON_MAIN
 Stage 3 merge/certified baseline:            45ed5b87d7a8de56e80f4bd53e8cd50f9d94c6ee
 Stage 4 — human approval + apply:
@@ -109,6 +110,54 @@ lifecycle overlay updated 2026-10-14 (OD-06 canonical closure sync)
 Revision: **C1 design corrective** (resolves Architecture review `ARCH-PROD-M01`
 and `ARCH-PROD-m01..m07` against rejected head `1c6376f3`; see §26).
 
+
+## R1-B6 delta: triage not enabled in this release
+
+Authority: PO mission `R1-B6` — exclude triage from the first Controlled
+Agent R1. This section records the behaviour of the tree that contains it. It
+records no lifecycle state and grants no merge, release, publication or
+version authority. Where later sections describe `triage *` as an available CLI
+command or the four triage functions as root exports, this delta takes
+precedence; that text is kept as the design record.
+
+- `RELEASE_CAPABILITIES.triage` is disabled
+  (`reason: "CAPABILITY_NOT_ENABLED_IN_RELEASE"`, `ownerDecision: "R1-B6"`).
+- `qa-agent triage collect | history | aggregate | analyze | run` exits **5**
+  with `CAPABILITY_NOT_ENABLED_IN_RELEASE` at validation step 1
+  (`"<command>" is not enabled in this release (R1-B6).`), also when the
+  config sets `"capabilities": { "triage": true }`. The rest of the argv is
+  not interpreted; no root, config, invocation identity, child process,
+  provider, network call or write is reached.
+- Help stays available: `qa-agent --help` lists the five commands under
+  "Disabled in this release (exit 5)", and `qa-agent triage <stage> --help`
+  exits 0 and states the refusal.
+- `info` and `config validate` exit 0 and report
+  `"triage": { "requested": <bool>, "available": false, "reason": "CAPABILITY_NOT_ENABLED_IN_RELEASE" }`.
+  When the config requests triage, `config validate` also emits the warning
+  `capability "triage" is requested but not available (CAPABILITY_NOT_ENABLED_IN_RELEASE).`
+- Root API `require("qa-ai-agent")`: `collectContext`, `collectHistory`,
+  `analyzeFailure` and `aggregateBrowserContext` are removed — **19 → 15**
+  root names. The five `exports` keys and their targets, the three vendor
+  subpaths and the 103-file tarball inventory are unchanged; the triage
+  modules still ship as private implementation, and a deep import is refused
+  (`ERR_PACKAGE_PATH_NOT_EXPORTED`).
+- Removing a root export is a **breaking (major)** change under §15.2. The
+  package version (`2.0.1`) and `package-lock.json` are intentionally left
+  unchanged; the version decision is **OPEN** with the PO.
+- The internal triage modules (`scripts/ai/collect-context.js`,
+  `collect-history.js`, `aggregate-browser-context.js`, `analyze-failure.js`)
+  remain in use: by the repository's own CI (`.github/workflows/cypress.yml`
+  → `npm run ai:collect` / `ai:history` / `ai:analyze` →
+  `scripts/targets/targomo/*.js`, which require them by relative path), by the
+  CLI child `scripts/ai/cli/stage-runner.js` (unreachable from the CLI while
+  triage is disabled; it requires the modules directly, not through the root
+  API), and by the repository tests, including AISEC-7 H05/H06. Their triage
+  boundary controls are unchanged; XI-01 and XI-02 stay **OPEN / MEDIUM**.
+- CLI-route tests that cannot run while the capability is disabled are skipped
+  through `TRIAGE_ROUTE_DORMANT` (`test/helpers/qa-agent-cli.js`) and run again
+  once it is enabled; `scripts/ai/cli/r1-b6-triage-disabled.test.js` asserts
+  the disabled path.
+
 ---
 
 ## 1. Executive decision
@@ -118,7 +167,7 @@ and `ARCH-PROD-m01..m07` against rejected head `1c6376f3`; see §26).
 | Primary installation model | **npm package** (`npm install` of a versioned `qa-ai-agent` tarball as a `devDependency` of the target repository) |
 | Secondary integration | **Documented, target-owned GitHub Actions workflow example** that invokes the packaged CLI. No published GitHub Action / reusable workflow, no Docker/OCI image, no Kubernetes in Controlled-v1 |
 | Controlled-v1 CLI | **`CONTROLLED-V1 CLI = REQUIRED`** — one package binary, `qa-agent`, with a closed, narrow command set |
-| Public programmatic API | **Unchanged.** The existing 19 root names and 5 `exports` keys remain the supported API, byte-for-byte. **No new root export, no new subpath.** The `#22`/`#23` generative chain is exposed **only** through the CLI |
+| Public programmatic API | **Unchanged.** The existing 19 root names and 5 `exports` keys remain the supported API, byte-for-byte. **No new root export, no new subpath.** The `#22`/`#23` generative chain is exposed **only** through the CLI. **R1-B6 delta:** the four triage names are removed — 19 → 15 root names, 5 `exports` keys unchanged; breaking under §15.2, version decision OPEN ([R1-B6 delta](#r1-b6-delta-triage-not-enabled-in-this-release)) |
 | Configuration | One target-owned, non-executable, versioned JSON file: `qa-agent.config.json` (`schemaVersion: 1`). Secrets are never in it |
 | Generative chain exposure | The private `#22`/`#23` trees would become **shipped private runtime dependencies** of the CLI — shipped but **not exported / unsupported for consumer import** — only after the Product Owner dispositions OD-02 (physical distribution change reversing A-1 exclusion, §22) |
 | Generative provider requirement | `design` / `plan` / `generate` require an allowed provider capable of the generative contract. The shipped `MockProvider` is a **triage** mock, not a generative engine: with `mock` or `--offline` these commands **fail closed** before generation (`CAPABILITY_REQUIRES_GENERATIVE_PROVIDER`, §10.4) |
@@ -288,7 +337,7 @@ module and by `test/installation/package-surface.test.js`):
 
 | Name(s) | Source module | Classification |
 |---|---|---|
-| `collectContext.{main,runCli}`, `collectHistory.main`, `analyzeFailure.main`, `aggregateBrowserContext.main` | triage pipeline | **PUBLIC / SUPPORTED** |
+| `collectContext.{main,runCli}`, `collectHistory.main`, `analyzeFailure.main`, `aggregateBrowserContext.main` | triage pipeline | **PUBLIC / SUPPORTED** at design time; **removed from the root by R1-B6** (internal modules only; [R1-B6 delta](#r1-b6-delta-triage-not-enabled-in-this-release)) |
 | `assertValidProjectProfile` | `project-profile.js` | **PUBLIC / SUPPORTED** (v3 strict snapshot, `docs/package-surface-v3.md`) |
 | `assertValidFrameworkRuntimeConfig`, `assertValidProjectKnowledgeConfig`, `assertValidRepositoryRoot` | config/root validators | **PUBLIC / SUPPORTED** |
 | `assertValidRequirementArtifact`, `loadRequirementsFromFile`, `loadRequirementsFromProvider` | RTI-1/2/6 | **PUBLIC / SUPPORTED** |
@@ -322,7 +371,7 @@ team.
 | `package.json` `bin` | none | — |
 | `npm run ai:collect` / `ai:history` / `ai:analyze` | `node scripts/targets/targomo/*.js` (shebang `#!/usr/bin/env node`, Targomo-bound profile/root) | **No** — repository dogfood bootstraps; not shipped |
 | `npm run eval:*`, `test:unit`, Cypress/Playwright scripts | repository development | **No** |
-| `collectContext.runCli(...)` | programmatic function, env-driven framework selection (`QA_FRAMEWORK`) | API, not a CLI |
+| `collectContext.runCli(...)` | programmatic function, env-driven framework selection (`QA_FRAMEWORK`) | API, not a CLI; since R1-B6 not a root export (internal `scripts/ai/collect-context.js` only) |
 | `scripts/diagnostics/*.sh`, `scripts/governance/**` | repository maintenance | **No** |
 | GitHub workflow `.github/workflows/cypress.yml` | `npm ci` then `npm run ai:collect` / `ai:history` / `ai:analyze`, with `QA_FRAMEWORK`, `TEST_BROWSER`, `HISTORY_JOB_NAME`, `GITHUB_TOKEN`, `AI_PROVIDER`/`AI_MODEL`/`AI_API_KEY` | **No** — repository CI wiring |
 
@@ -373,7 +422,9 @@ Separation:
 3. **Execute:** runs `node <externalRepo>/id2-runner.js` as a child process so
    that bare `require("qa-ai-agent")` resolves through `exports`; exercises the
    four triage stages; asserts the deep import is blocked and the root export
-   set is exactly 19.
+   set is exactly 19. (R1-B6: the installed-package proof now asserts that the
+   four triage stages are unreachable — no root export, deep imports refused —
+   and that the root export set is exactly 15.)
 4. **Invocation identity:** the orchestrating test generates one fresh
    `QA_AI_INVOCATION_ID` (16 CSPRNG bytes, 32 hex) and sets
    `QA_AI_INVOCATION_MODE=local-v1` in a minimal child environment; it never
@@ -468,7 +519,7 @@ versioned release tarball.
 
 | Surface | Current state | Proposed v1 state | Classification | Reason |
 |---|---|---|---|---|
-| Root `require("qa-ai-agent")` — 19 names | supported | **unchanged** (same names, same signatures, same behavior) | PUBLIC / SUPPORTED | no breaking change needed; compatibility preserved |
+| Root `require("qa-ai-agent")` — 19 names | supported | **unchanged** (same names, same signatures, same behavior) | PUBLIC / SUPPORTED | no breaking change needed; compatibility preserved. **R1-B6 delta:** `collectContext`, `collectHistory`, `analyzeFailure`, `aggregateBrowserContext` removed (19 → 15) — breaking under §15.2, version decision OPEN |
 | `./providers/jira`, `./providers/azure-devops`, `./destinations/azure-devops` | supported | unchanged | PUBLIC / SUPPORTED | |
 | `./package.json` export | supported | unchanged; `version` field is the canonical product-version query | PUBLIC / SUPPORTED | |
 | Package binary `qa-agent` | absent | **added** (`bin`), not listed in `exports` (executable entrypoint only; requiring it is unsupported) | CLI — **NEW PUBLIC CONTRACT DECISION** | §10 |
@@ -565,8 +616,8 @@ and execute remains disabled. The original design requirements are preserved.
 | `qa-agent review record --run <id>` | **reserved** Controlled-v1 surface | RC-07 | gated: `capabilities.reviewRecord`; **release-disabled until OD-04** | none | — | **fixed refusal only** (exit 5, `CAPABILITY_NOT_ENABLED_IN_RELEASE`); no input is read |
 | `qa-agent apply --run <id>` | **reserved**; future `#23F` `applyApprovedGeneratedChangeSet` — the **only** consumer of the approval gate | RC-07 → application | gated: `capabilities.apply`; **release-disabled until OD-04** | none | — | fixed refusal only (exit 5) |
 | `qa-agent execute --run <id>` | **reserved**; future `#23G` `executeAppliedChangeSet` | RC-08 | gated: `capabilities.execute`; **release-disabled until OD-06** | none | — | fixed refusal only (exit 5) |
-| `qa-agent triage run` | local one-process triage: collect → analyze (optional history) | RC-09 (failure evidence) | gated: `capabilities.triage` | any allowed provider; `mock` supported (triage is the contract it implements) | valid without history; requesting the history stage under `--offline` is refused (exit 5) | provider call unless `mock`; `reports/ai/**` |
-| `qa-agent triage collect \| history \| aggregate \| analyze` | per-stage triage for multi-job CI | RC-09 | gated: `capabilities.triage` | `analyze`: any allowed provider incl. `mock`; others: none | valid except `history` (GitHub History API = network) | as today |
+| `qa-agent triage run` | local one-process triage: collect → analyze (optional history) | RC-09 (failure evidence) | gated: `capabilities.triage`; **release-disabled by R1-B6** — fixed refusal at step 1 (exit 5, `CAPABILITY_NOT_ENABLED_IN_RELEASE`), also with opt-in | any allowed provider; `mock` supported (triage is the contract it implements) | valid without history; requesting the history stage under `--offline` is refused (exit 5) | provider call unless `mock`; `reports/ai/**` |
+| `qa-agent triage collect \| history \| aggregate \| analyze` | per-stage triage for multi-job CI | RC-09 | gated: `capabilities.triage`; **release-disabled by R1-B6** — fixed refusal at step 1 (exit 5, `CAPABILITY_NOT_ENABLED_IN_RELEASE`), also with opt-in | `analyze`: any allowed provider incl. `mock`; others: none | valid except `history` (GitHub History API = network) | as today |
 
 **Authority classes.** *Baseline* commands are always available, take no
 capability flag, call no provider and mutate nothing outside `output.dir`.
@@ -610,7 +661,8 @@ step, and no contradiction is resolved by silently preferring one source.
 
 - it is valid for commands with a real deterministic/offline implementation
   (all *baseline* commands, `review show`, `triage collect`/`aggregate`, and
-  `triage analyze`/`triage run` with `mock`);
+  `triage analyze`/`triage run` with `mock` — R1-B6: release-disabled, refused
+  at step 1 before offline resolution);
 - it disables every external network integration (AI providers and the GitHub
   History API);
 - it is **not** a promise of offline AI generation. No current shipped
@@ -987,6 +1039,10 @@ file.** Nothing is copied from the product into the target repository.
 }
 ```
 
+R1-B6: in this release `triage` is reported as `"available": false` with
+`"reason": "CAPABILITY_NOT_ENABLED_IN_RELEASE"` even when requested; the
+example above is the design-time shape.
+
 `credentialPresent` is a boolean only; the key value is never read into output.
 No network call is made. `info` reports platform **decision status**, never a
 claim that `execute` is supported before OD-06.
@@ -1031,7 +1087,8 @@ npx qa-agent execute   --run <runId>         # until OD-06 (platform / runner ma
   `reports/ai/`.
 - GitHub Actions: `requirements check`, `design`, `plan`, `generate`,
   `review show` and `triage *` may run in CI and upload `reports/**` as
-  workflow artifacts. `review record` and `apply` never run in CI in
+  workflow artifacts (R1-B6: `triage *` is release-disabled; the repository's
+  own CI runs triage through the internal modules via `npm run ai:*`). `review record` and `apply` never run in CI in
   Controlled-v1; `execute` only per OD-06.
 - Example CI step (consumer docs, target-owned):
 
@@ -1116,7 +1173,7 @@ them before OD-04 / OD-06.
 | ProjectProfile | v1 strict (package-surface-v3) | change ⇒ new schema version + major |
 | Artifacts | per-artifact `schemaVersion` | additive fields are **not** allowed in closed schemas ⇒ any change is a new schema version; reading older versions is either supported or refused fail-closed (never coerced) |
 | Provider contracts | internal; env vocabulary public | adding a provider = minor; removing/renaming = major |
-| Root API (19 names) | product major | existing compatibility commitment (`docs/package-surface-v2.md`) |
+| Root API (19 names; 15 after R1-B6) | product major | existing compatibility commitment (`docs/package-surface-v2.md`); the R1-B6 removal is breaking — see §15.2 |
 | Workflow integration | documented example per product version | target-owned once copied; no product-side version pin |
 
 ### 15.2 Compatibility and breaking changes
@@ -1130,6 +1187,11 @@ them before OD-04 / OD-06.
   new capability defaulting to disabled, new provider.
 - Patch: fixes with no contract change.
 - Engines: dropping Node 22 is major.
+- R1-B6 removes four root exports (`collectContext`, `collectHistory`,
+  `analyzeFailure`, `aggregateBrowserContext`; 19 → 15) and is therefore
+  **breaking (major)** under this rule. `package.json` `version` (`2.0.1`) and
+  `package-lock.json` are intentionally unchanged: the version decision is
+  **OPEN** with the PO.
 
 ### 15.3 Upgrade
 
@@ -1204,8 +1266,8 @@ Per surface:
 | `review record` (reserved) | **unresolved** — human decision input and its authenticity are OD-04/`ODR-02`; not designed here | — | before OD-04: none (fixed refusal reads no input) | release-disabled until OD-04; after OD-04 also refuses CI | before OD-04: none |
 | `apply` (reserved) | future: root, config | future: change set, plan, context, review package, review record (all persisted ⇒ untrusted) | future: `#23F` full revalidation incl. `validateApprovedGeneratedChangeSetReview` + `verifyApprovedChangeBinding`, N-21 package rebuild, live-filesystem revalidation | release-disabled until OD-04 and release prerequisites 4/5; refuses CI | before OD-04: none. Future: writes approved bytes under framework prefix; rollback on failure |
 | `execute` (reserved) | future: root, config | future: applied record, change set, plan | future: `#23G` binding (TSB-F03 closed), closed argv/env allowlist, `shell:false`, bounded output/time | release-disabled until OD-06 (platform/runner matrix) and prereq 6. **No Windows execution guard exists today** (`FUTURE_WINDOWS_EXECUTION_CAPABILITY_GUARD` is a tracked future item); until OD-06 the refusal is the reserved-command refusal on every OS | before OD-06: none |
-| `triage *` | root, config, invocation identity (platform tuple or CLI-generated local id) | test reports, repository files, history API data, provider output, persisted context | existing triage boundary contract (XI-01/02, TSB-F04/F07) | capability | provider call; `reports/ai/**` |
-| Root API (19 names) | unchanged | unchanged | unchanged | unchanged | unchanged |
+| `triage *` | root, config, invocation identity (platform tuple or CLI-generated local id) | test reports, repository files, history API data, provider output, persisted context | existing triage boundary contract (XI-01/02, TSB-F04/F07) | capability; **release-disabled by R1-B6** (exit 5 at step 1) | provider call; `reports/ai/**` (none while disabled) |
+| Root API (19 names; 15 after R1-B6 — four triage names removed) | unchanged | unchanged | unchanged | unchanged | unchanged |
 
 Open security items that remain release blockers for the capabilities that use
 them (recorded, not changed): `AT-07`/`TB-01` (approval provenance, CRITICAL)
