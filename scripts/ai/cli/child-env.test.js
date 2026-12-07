@@ -16,7 +16,7 @@ const path = require("node:path");
 const { buildStageEnv, PLATFORM_BASELINE_KEYS } = require("./child-env");
 const { STAGE_RUNNER_PATH, redact } = require("./stage-process");
 const { resolveProvider } = require("./policy");
-const { cleanupScratch, baseConfig, makeRoot, hermeticEnv, runCli, spawnRecorder } = require("../../../test/helpers/qa-agent-cli");
+const { cleanupScratch, baseConfig, makeRoot, hermeticEnv, runCli, spawnRecorder, TRIAGE_ROUTE_DORMANT } = require("../../../test/helpers/qa-agent-cli");
 
 after(cleanupScratch);
 
@@ -143,7 +143,7 @@ test("child env: the builder never copies process.env (static)", () => {
 
 // --- spawn shape ------------------------------------------------------------------
 
-test("child isolation: every stage is spawned as process.execPath + fixed package-relative entrypoint, argv array, shell:false, IPC, closed env", async () => {
+test("child isolation: every stage is spawned as process.execPath + fixed package-relative entrypoint, argv array, shell:false, IPC, closed env", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const root = makeRoot(baseConfig({ capabilities: { triage: true }, providers: { allow: ["mock", "groq"] } }));
   const spy = spawnRecorder({ fake: true });
   const env = hermeticEnv({ ...SENTINELS, AI_PROVIDER: "groq" });
@@ -174,7 +174,7 @@ test("child isolation: every stage is spawned as process.execPath + fixed packag
   assert.equal(collect.GITHUB_ACTIONS, undefined, "the CLI never sets GITHUB_ACTIONS");
 });
 
-test("child isolation: each triage run generates a fresh invocation id", async () => {
+test("child isolation: each triage run generates a fresh invocation id", { skip: TRIAGE_ROUTE_DORMANT }, async () => {
   const root = makeRoot(baseConfig({ capabilities: { triage: true } }));
   const ids = new Set();
   for (let i = 0; i < 3; i++) {

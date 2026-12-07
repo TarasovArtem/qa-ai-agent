@@ -2,15 +2,18 @@
  * Controlled-v1 `qa-agent` CLI (Stages 1-2: CLI shell, configuration,
  * baseline commands, supported triage integration; Stage 3 / OD-02:
  * design, plan, generate and the read-only review show; Stage 4B:
- * interactive review record and apply).
+ * interactive review record and apply). R1-B6: the five `triage *`
+ * commands are release-disabled and refuse at step 1 (exit 5,
+ * CAPABILITY_NOT_ENABLED_IN_RELEASE); their help stays available.
  *
  * NORMATIVE VALIDATION ORDER (resolves ARCH-PROD-C1-m01). Each command runs
  * the steps that apply to it, strictly in this order; the first failing step
  * decides the exit code and nothing later runs:
  *
  *    1. CLI syntax / usage                                    -> 2
- *       (reserved commands stop here with a fixed refusal     -> 5;
- *        they read no root, config or other input)
+ *       (reserved and release-disabled commands stop here     -> 5
+ *        with a fixed refusal; they read no root, config or
+ *        other input, spawn nothing and write nothing)
  *    2. root resolution (--root or cwd; no upward search)     -> 3
  *    3. bounded config load (open once, <= 64 KiB)            -> 3
  *    4. config structural + semantic validation               -> 3
@@ -26,9 +29,9 @@
  *   13. only then: child spawn / provider construction /
  *       network / write
  *
- * Steps 7-10 apply only to commands that consume a provider (triage analyze,
- * triage run, design, plan, generate). For design/plan/generate step 9 is
- * the generative fit: mock or --offline -> exit 5
+ * Steps 7-10 apply only to commands that consume a provider (design, plan,
+ * generate; triage analyze and triage run only while triage is
+ * release-enabled). For design/plan/generate step 9 is the generative fit: mock or --offline -> exit 5
  * CAPABILITY_REQUIRES_GENERATIVE_PROVIDER, before any child, provider or
  * network exists (policy.enforceGenerativeProvider). Step 6 is enforced for
  * every command that does work (requirements check, triage *, design, plan,
@@ -54,7 +57,7 @@ const path = require("path");
 const pkg = require("../../../package.json");
 const { assertValidRepositoryRoot } = require("../repository-root");
 const { CONTEXT_SCHEMA_VERSION } = require("../triage-boundary-contract");
-const { parseArgs, COMMANDS } = require("./args");
+const { parseArgs, COMMANDS, isReleaseDisabled, isRefusedAtStepOne } = require("./args");
 const { CliError, EXIT_CODES, configError, authorityRefused, boundMessage } = require("./errors");
 const { readEnv } = require("./env");
 const { CONFIG_FILE_NAME, CONFIG_SCHEMA_VERSION, PROTECTED_OUTPUT_PREFIXES, readConfigText, parseConfigText, validateConfig } = require("./config-file");
@@ -76,6 +79,9 @@ function helpText(command) {
     if (spec.kind === "reserved") {
       return `qa-agent ${command}\n\n  ${spec.summary}\n  Not enabled in this release (pending ${spec.ownerDecision}); always exits 5 with CAPABILITY_NOT_ENABLED_IN_RELEASE.\n`;
     }
+    if (isReleaseDisabled(spec)) {
+      return `qa-agent ${command}\n\n  ${spec.summary}\n  Not enabled in this release (${disabledBy(spec)}); always exits 5 with CAPABILITY_NOT_ENABLED_IN_RELEASE.\n`;
+    }
     const options = spec.flags
       .filter((f) => f !== "help")
       .map((f) => (f === "root" || f === "config" ? `--${f} <path>` : f === "run" ? "--run <id>" : f === "package" ? "--package <NNNN>" : `--${f}`))
@@ -87,8 +93,13 @@ function helpText(command) {
     "",
     "Commands:",
     ...Object.entries(COMMANDS)
-      .filter(([, s]) => s.kind !== "reserved")
+      .filter(([, s]) => !isRefusedAtStepOne(s))
       .map(([name, s]) => `  ${name.padEnd(20)} ${s.summary}`),
+    "",
+    "Disabled in this release (exit 5):",
+    ...Object.entries(COMMANDS)
+      .filter(([, s]) => isReleaseDisabled(s))
+      .map(([name, s]) => `  ${name.padEnd(20)} ${s.summary} [${disabledBy(s)}]`),
     "",
     "Reserved (not enabled in this release; exit 5):",
     ...Object.entries(COMMANDS)
@@ -100,7 +111,7 @@ function helpText(command) {
     `  --config <path>    configuration file inside the root (default: ${CONFIG_FILE_NAME})`,
     "  --offline          network-disabled mode (only the mock provider; no History API; no AI generation)",
     "  --json             print exactly one JSON object on stdout",
-    "  --history          (triage run) include the GitHub History stage",
+    "  --history          (triage run; disabled in this release) include the GitHub History stage",
     "  --run <id>         (plan, generate, review show, review record, apply) the run created by design",
     "  --package <NNNN>   (review record, apply) select a package ordinal; --json is refused",
     "  --help, --version",
@@ -110,6 +121,11 @@ function helpText(command) {
     "Exit codes: 0 ok, 1 internal, 2 usage, 3 configuration, 4 input refused, 5 authority refused, 6 provider failure.",
   ];
   return `${lines.join("\n")}\n`;
+}
+
+// The owner decision that disables a release-disabled command's capability.
+function disabledBy(spec) {
+  return policy.RELEASE_CAPABILITIES[spec.capability].ownerDecision;
 }
 
 function envelope(command, exitCode, extra = {}) {
@@ -411,6 +427,16 @@ async function run({ argv, env = {}, cwd = process.cwd(), stdout, stderr, platfo
         return EXIT_CODES.OK;
       }
       throw authorityRefused("CAPABILITY_NOT_ENABLED_IN_RELEASE", `"${command}" is reserved and not enabled in this release (pending ${spec.ownerDecision}).`);
+    }
+    // R1-B6: a release-disabled command (triage) refuses here, at step 1 -
+    // before root resolution, config read, stage spawn, network or write.
+    // Same exit code and reason as a reserved command; --help stays available.
+    if (isReleaseDisabled(spec)) {
+      if (flags.help) {
+        stdout.write(helpText(command));
+        return EXIT_CODES.OK;
+      }
+      throw authorityRefused("CAPABILITY_NOT_ENABLED_IN_RELEASE", `"${command}" is not enabled in this release (${disabledBy(spec)}).`);
     }
     if (flags.version) {
       stdout.write(`${PRODUCT.version}\n`);

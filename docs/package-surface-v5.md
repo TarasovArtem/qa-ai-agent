@@ -14,6 +14,12 @@ inventory and export contract; see [Stage 4B activation evidence](controlled-v1-
 for Stage 4B **COMPLETE_ON_MAIN / POST-MERGE CERTIFIED** (PR #249) and the
 installed-command proofs.
 
+> **R1-B6 delta (current; this record is historical and otherwise unchanged):**
+> `collectContext`, `collectHistory`, `analyzeFailure` and
+> `aggregateBrowserContext` are removed from the root API (19 → 15 names) and
+> the `qa-agent triage *` commands are disabled in this release. See the
+> [R1-B6 delta](controlled-v1-productization-contract-v1.md#r1-b6-delta-triage-not-enabled-in-this-release).
+
 ## Public surface
 
 The five `exports` entries, their targets, the 19-name root API, package

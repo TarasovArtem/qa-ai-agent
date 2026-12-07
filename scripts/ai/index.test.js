@@ -17,10 +17,14 @@ const assert = require("node:assert/strict");
 
 const api = require("./index");
 
-test("ID-1/RTI-1/RTI-2/RTI-3/RTI-4/RTI-5/RTI-6/RTI-8B public API: exposes exactly the four namespaced pipeline entrypoints, the six fail-closed validators, the RTI-2 file ingestion adapter, the RTI-3 quality analyzers, the RTI-4 test design generators, the RTI-5 traceability/coverage functions, the RTI-6 provider executor, and the RTI-8B publishing executor", () => {
+// R1-B6: triage is excluded from the first Controlled Agent R1; these four
+// CI-triage namespaces were removed from the public barrel. The modules stay
+// internal (CLI stage child, repository CI target scripts).
+const REMOVED_TRIAGE_EXPORTS = Object.freeze(["aggregateBrowserContext", "analyzeFailure", "collectContext", "collectHistory"]);
+const TRIAGE_MODULES = Object.freeze(["./collect-context", "./collect-history", "./analyze-failure", "./aggregate-browser-context"]);
+
+test("ID-1/RTI-1/RTI-2/RTI-3/RTI-4/RTI-5/RTI-6/RTI-8B public API (R1-B6): exposes exactly the six fail-closed validators, the RTI-2 file ingestion adapter, the RTI-3 quality analyzers, the RTI-4 test design generators, the RTI-5 traceability/coverage functions, the RTI-6 provider executor, and the RTI-8B publishing executor - no triage pipeline entrypoint", () => {
   assert.deepEqual(Object.keys(api).sort(), [
-    "aggregateBrowserContext",
-    "analyzeFailure",
     "analyzeRequirementQuality",
     "analyzeRequirementsCoverage",
     "analyzeRequirementsQuality",
@@ -31,8 +35,6 @@ test("ID-1/RTI-1/RTI-2/RTI-3/RTI-4/RTI-5/RTI-6/RTI-8B public API: exposes exactl
     "assertValidRequirementArtifact",
     "assertValidTestDesignArtifact",
     "buildRequirementTraceability",
-    "collectContext",
-    "collectHistory",
     "generateTestDesign",
     "generateTestDesigns",
     "loadRequirementsFromFile",
@@ -41,25 +43,23 @@ test("ID-1/RTI-1/RTI-2/RTI-3/RTI-4/RTI-5/RTI-6/RTI-8B public API: exposes exactl
   ]);
 });
 
-test("ID-1 public API: collectContext exposes exactly {main, runCli}, both callable", () => {
-  assert.deepEqual(Object.keys(api.collectContext).sort(), ["main", "runCli"]);
-  assert.equal(typeof api.collectContext.main, "function");
-  assert.equal(typeof api.collectContext.runCli, "function");
+test("R1-B6 public API: the four CI-triage namespaces are absent, and no exported value is or contains a triage module function", () => {
+  for (const name of REMOVED_TRIAGE_EXPORTS) {
+    assert.equal(Object.prototype.hasOwnProperty.call(api, name), false, `${name} must not be exported`);
+    assert.equal(name in api, false, `${name} must not be reachable on the barrel`);
+  }
+  const triageFunctions = new Set();
+  for (const spec of TRIAGE_MODULES) for (const v of Object.values(require(spec))) if (typeof v === "function") triageFunctions.add(v);
+  assert.ok(triageFunctions.size >= 5, "non-vacuous: the internal triage modules still export their entrypoints");
+  for (const [key, value] of Object.entries(api)) {
+    assert.equal(triageFunctions.has(value), false, `${key} must not be a triage module function`);
+    if (value && typeof value === "object") for (const inner of Object.values(value)) assert.equal(triageFunctions.has(inner), false, `${key} must not contain a triage module function`);
+  }
 });
 
-test("ID-1 public API: collectHistory exposes exactly {main}, callable", () => {
-  assert.deepEqual(Object.keys(api.collectHistory).sort(), ["main"]);
-  assert.equal(typeof api.collectHistory.main, "function");
-});
-
-test("ID-1 public API: analyzeFailure exposes exactly {main}, callable", () => {
-  assert.deepEqual(Object.keys(api.analyzeFailure).sort(), ["main"]);
-  assert.equal(typeof api.analyzeFailure.main, "function");
-});
-
-test("ID-1 public API: aggregateBrowserContext exposes exactly {main}, callable", () => {
-  assert.deepEqual(Object.keys(api.aggregateBrowserContext).sort(), ["main"]);
-  assert.equal(typeof api.aggregateBrowserContext.main, "function");
+test("R1-B6 internal modules: the triage entrypoints the repository CI target scripts and the CLI stage child require are still present and callable", () => {
+  assert.deepEqual(Object.keys(require("./collect-context")).filter((k) => ["main", "runCli"].includes(k)).sort(), ["main", "runCli"]);
+  for (const spec of TRIAGE_MODULES) assert.equal(typeof require(spec).main, "function", `${spec}.main`);
 });
 
 test("ID-1 public API: all four FPI-1/FPI-2 validators are present and callable", () => {
@@ -101,12 +101,7 @@ test("RTI-8B public API: assertValidTestDesignArtifact and publishTestDesigns ar
   assert.equal(typeof api.publishTestDesigns, "function");
 });
 
-test("ID-1 public API: exported main() functions are the exact same function references as the internal modules' own exports (no wrapping)", () => {
-  assert.equal(api.collectContext.main, require("./collect-context").main);
-  assert.equal(api.collectContext.runCli, require("./collect-context").runCli);
-  assert.equal(api.collectHistory.main, require("./collect-history").main);
-  assert.equal(api.analyzeFailure.main, require("./analyze-failure").main);
-  assert.equal(api.aggregateBrowserContext.main, require("./aggregate-browser-context").main);
+test("ID-1 public API: exported functions are the exact same function references as the internal modules' own exports (no wrapping)", () => {
   assert.equal(api.assertValidProjectProfile, require("./project-profile").assertValidProjectProfile);
   assert.equal(api.assertValidFrameworkRuntimeConfig, require("./framework-runtime-config").assertValidFrameworkRuntimeConfig);
   assert.equal(api.assertValidProjectKnowledgeConfig, require("./project-knowledge-config").assertValidProjectKnowledgeConfig);
@@ -178,10 +173,6 @@ test("ID-1 public API: internal implementation helpers are NOT part of the publi
   ];
   for (const name of forbidden) {
     assert.equal(name in api, false, `"${name}" must not be part of the public surface`);
-    assert.equal(name in api.collectContext, false, `"${name}" must not be part of collectContext's public surface`);
-    assert.equal(name in api.collectHistory, false, `"${name}" must not be part of collectHistory's public surface`);
-    assert.equal(name in api.analyzeFailure, false, `"${name}" must not be part of analyzeFailure's public surface`);
-    assert.equal(name in api.aggregateBrowserContext, false, `"${name}" must not be part of aggregateBrowserContext's public surface`);
   }
 });
 

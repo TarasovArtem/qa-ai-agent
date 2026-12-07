@@ -13,15 +13,13 @@
  * SCOPE OF THIS EXPORT LIST (deliberately minimal - every symbol below is
  * a future compatibility commitment):
  *
+ *   R1-B6 (breaking): the four CI-triage pipeline entrypoints
  *   collectContext / collectHistory / analyzeFailure /
- *   aggregateBrowserContext - the four generic CI-triage pipeline
- *   entrypoints (each already accepts explicit, validated, root-anchored
- *   input per Roadmap FPI-2/FPI-3/FPI-4 - see each module's own
- *   docstring). Namespaced by module (matching the exact shape a target
- *   already gets from `require("../../ai/<module>")` today - see
- *   scripts/targets/targomo/**, scripts/targets/project-b/**, both
- *   unchanged by this roadmap stage) rather than flattened, since all four
- *   modules export a function literally named `main`.
+ *   aggregateBrowserContext are NO LONGER exported - triage is excluded
+ *   from the first Controlled Agent R1. The modules themselves are
+ *   unchanged and remain internal: the qa-agent CLI's (release-disabled)
+ *   triage stage child and this repository's own CI target scripts
+ *   (scripts/targets/**) require them directly by relative path.
  *
  *   assertValidProjectProfile / assertValidFrameworkRuntimeConfig /
  *   assertValidProjectKnowledgeConfig / assertValidRepositoryRoot - the
@@ -100,19 +98,11 @@
  * target-facing need - see the ID-1 planning report's own public-API
  * audit for the evidence this is based on):
  *
- *   - adapters (cypressAdapter/playwrightAdapter) and
- *     runtime-framework-selector.js's selectRuntimeAdapter() - a target
- *     that wants explicit (non-QA_FRAMEWORK-env-driven) framework
- *     selection already has that seam via collectContext.main({ adapter,
- *     ... }) internally-selected defaults, or via QA_FRAMEWORK +
- *     collectContext.runCli({ ..., adapterOptions }) (Roadmap ID-1 closed
- *     the one real gap that previously forced a bypass here - see
- *     collect-context.js's own runCli() docstring). Exposing the raw
- *     adapter objects/selector was evaluated and rejected: it would only
- *     ever be needed to hand-pick an adapter object, which runCli()'s own
- *     QA_FRAMEWORK-driven selection (the SAME mechanism collect-history.js
- *     already exclusively relies on) already covers without any new
- *     public surface.
+ *   - the CI-triage pipeline modules (collect-context.js,
+ *     collect-history.js, analyze-failure.js, aggregate-browser-context.js)
+ *     and their adapters (cypressAdapter/playwrightAdapter) and
+ *     runtime-framework-selector.js's selectRuntimeAdapter() - internal
+ *     since R1-B6 (see above).
  *   - context-utils.js / write-authority internals, knowledge loader/
  *     selector/schema internals, provider implementation modules,
  *     report-builder internals (buildFailureReport, runProviderAnalysis,
@@ -128,10 +118,6 @@
 
 "use strict";
 
-const collectContext = require("./collect-context");
-const collectHistory = require("./collect-history");
-const analyzeFailure = require("./analyze-failure");
-const aggregateBrowserContext = require("./aggregate-browser-context");
 const { assertValidProjectProfile } = require("./project-profile");
 const { assertValidFrameworkRuntimeConfig } = require("./framework-runtime-config");
 const { assertValidProjectKnowledgeConfig } = require("./project-knowledge-config");
@@ -145,10 +131,6 @@ const { loadRequirementsFromProvider } = require("./requirements-source-provider
 const { publishTestDesigns } = require("./test-design-publishing");
 
 module.exports = {
-  collectContext: { main: collectContext.main, runCli: collectContext.runCli },
-  collectHistory: { main: collectHistory.main },
-  analyzeFailure: { main: analyzeFailure.main },
-  aggregateBrowserContext: { main: aggregateBrowserContext.main },
   assertValidProjectProfile,
   assertValidFrameworkRuntimeConfig,
   assertValidProjectKnowledgeConfig,

@@ -150,9 +150,9 @@ test("Controlled-v1 surface: every CLI module and every private (shipped or not)
   }
 });
 
-test("Controlled-v1 surface: the root barrel still exports exactly the 19 approved names and no Stage 3 function", () => {
+test("Controlled-v1 surface: the root barrel exports exactly the 15 approved names (R1-B6 removed the four triage namespaces) and no Stage 3 function", () => {
   const api = require(path.join(REPO_ROOT, "scripts", "ai", "index.js"));
-  assert.equal(Object.keys(api).length, 19);
+  assert.equal(Object.keys(api).length, 15);
   const exported = new Set();
   for (const v of Object.values(api)) {
     if (typeof v === "function") exported.add(v);

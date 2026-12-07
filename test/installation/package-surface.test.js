@@ -34,9 +34,10 @@ const { execSync } = require("node:child_process");
 
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
 
+// R1-B6: aggregateBrowserContext, analyzeFailure, collectContext and
+// collectHistory were removed (triage is excluded from the first Controlled
+// Agent R1). The strict deepEqual below also proves their absence.
 const EXPECTED_ROOT_EXPORTS = [
-  "aggregateBrowserContext",
-  "analyzeFailure",
   "analyzeRequirementQuality",
   "analyzeRequirementsCoverage",
   "analyzeRequirementsQuality",
@@ -47,8 +48,6 @@ const EXPECTED_ROOT_EXPORTS = [
   "assertValidRequirementArtifact",
   "assertValidTestDesignArtifact",
   "buildRequirementTraceability",
-  "collectContext",
-  "collectHistory",
   "generateTestDesign",
   "generateTestDesigns",
   "loadRequirementsFromFile",
@@ -251,7 +250,7 @@ test("A-1 surface: package.json `exports` keys are exactly the approved set (no 
   assert.deepEqual(Object.keys(pkg.exports).sort(), EXPECTED_EXPORT_MAP_KEYS);
 });
 
-test("A-1 surface: the root barrel exports exactly the approved 19 names (strict, not 'contains')", () => {
+test("A-1 surface: the root barrel exports exactly the approved 15 names (strict, not 'contains')", () => {
   assert.deepEqual(Object.keys(require(path.join(REPO_ROOT, "scripts", "ai", "index.js"))).sort(), EXPECTED_ROOT_EXPORTS);
 });
 
@@ -357,7 +356,7 @@ after(() => {
 for (const kind of ["tarball", "git"]) {
   const label = kind === "tarball" ? "tarball install" : "Git-dependency install";
 
-  test(`A-1 ${label}: the root require exposes exactly the approved 19 exports`, () => {
+  test(`A-1 ${label}: the root require exposes exactly the approved 15 exports`, () => {
     assert.deepEqual(consumers[kind].result.rootKeys, EXPECTED_ROOT_EXPORTS);
   });
 

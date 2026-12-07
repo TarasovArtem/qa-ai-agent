@@ -6,7 +6,7 @@ QA AI Agent is an AI-assisted QA engineering system for **failure intelligence, 
 
 The project combines two main runtime paths:
 
-- **Reactive CI failure triage** — Cypress and Playwright evidence is normalized, correlated deterministically, analyzed once by an AI provider, constrained by deterministic policy, and reported for human action.
+- **Reactive CI failure triage** — Cypress and Playwright evidence is normalized, correlated deterministically, analyzed once by an AI provider, constrained by deterministic policy, and reported for human action. In the packaged CLI the `qa-agent triage *` commands are disabled in this release and the triage functions are no longer root exports (R1-B6); this repository's own CI still runs triage through the internal modules (`npm run ai:*`).
 - **Generative Test Design & Test Automation** — evidence is turned into schema-validated requirements/test cases and automation proposals, with explicit human approval before generated code can be applied or executed.
 
 The core safety principle is simple:
@@ -81,7 +81,7 @@ QA AI Agent explores that problem with explicit boundaries:
 
 | Area | Current state |
 |---|---|
-| Cypress + Playwright failure triage | Implemented and CI-integrated |
+| Cypress + Playwright failure triage | Implemented and CI-integrated in this repository; packaged CLI disabled and root exports removed in this release (R1-B6) |
 | AI Test Design | Implemented |
 | AI Test Automation | Implemented with approval and controlled-execution boundaries |
 | Multi-provider abstraction | Implemented; Groq is the real CI-wired provider, Gemini is not CI-wired, and no automatic cross-provider fallback exists |
@@ -156,7 +156,9 @@ npm run test:e2e:playwright
 
 ### Run failure triage locally (`local-v1`)
 
-The triage stages (`collectContext`, `aggregateBrowserContext`, `analyzeFailure`) bind persisted artifacts to one trusted invocation and fail closed without one. In GitHub Actions (`GITHUB_ACTIONS=true`) the run's `GITHUB_REPOSITORY`/`GITHUB_SHA`/`GITHUB_RUN_ID`/`GITHUB_RUN_ATTEMPT` are used automatically. Locally, the orchestrating process sets `QA_AI_INVOCATION_MODE=local-v1` and **one fresh** `QA_AI_INVOCATION_ID` (exactly 32 lowercase hexadecimal characters) for every stage of that invocation:
+This is a repository-checkout workflow. In the packaged release the `qa-agent triage *` commands exit 5 with `CAPABILITY_NOT_ENABLED_IN_RELEASE` (help stays available), and `collectContext`, `collectHistory`, `analyzeFailure` and `aggregateBrowserContext` are no longer root exports (19 → 15, a breaking change; the version decision is open) - see the [R1-B6 delta](docs/controlled-v1-productization-contract-v1.md#r1-b6-delta-triage-not-enabled-in-this-release).
+
+The triage stages (internal modules `scripts/ai/collect-context.js`, `aggregate-browser-context.js`, `analyze-failure.js`) bind persisted artifacts to one trusted invocation and fail closed without one. In GitHub Actions (`GITHUB_ACTIONS=true`) the run's `GITHUB_REPOSITORY`/`GITHUB_SHA`/`GITHUB_RUN_ID`/`GITHUB_RUN_ATTEMPT` are used automatically. Locally, the orchestrating process sets `QA_AI_INVOCATION_MODE=local-v1` and **one fresh** `QA_AI_INVOCATION_ID` (exactly 32 lowercase hexadecimal characters) for every stage of that invocation:
 
 ```bash
 export QA_AI_INVOCATION_MODE=local-v1

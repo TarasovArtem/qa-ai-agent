@@ -13,11 +13,17 @@
  * closed (RUN_ID_PATTERN) because the value becomes a path segment.
  * Stage 4B: review record/apply require --run and --package, accept --offline
  * and refuse --json. Execute remains reserved behind OD-06.
+ * R1-B6: the five `triage *` commands keep their table entries (stable shape,
+ * help) but carry capability "triage", which this release does not enable
+ * (policy.RELEASE_CAPABILITIES). Like reserved commands, a release-disabled
+ * command's remaining argv is never interpreted; its only behavior is the
+ * fixed step-1 refusal in cli.js.
  */
 
 "use strict";
 
 const { usageError } = require("./errors");
+const { RELEASE_CAPABILITIES } = require("./policy");
 
 const COMMON_FLAGS = Object.freeze(["json", "offline", "root", "config", "help"]);
 const RUN_FLAGS = Object.freeze([...COMMON_FLAGS, "run"]);
@@ -37,13 +43,14 @@ const COMMANDS = Object.freeze({
     flags: COMMON_FLAGS,
     summary: "Deterministic requirements quality, test-design and coverage check (no provider).",
   }),
-  "triage collect": Object.freeze({ kind: "triage", stage: "collect", flags: COMMON_FLAGS, summary: "Collect failure context into reports/ai/context.json." }),
-  "triage history": Object.freeze({ kind: "triage", stage: "history", flags: COMMON_FLAGS, summary: "Collect GitHub Actions history (network; refused with --offline)." }),
-  "triage aggregate": Object.freeze({ kind: "triage", stage: "aggregate", flags: COMMON_FLAGS, summary: "Aggregate per-browser triage inputs." }),
-  "triage analyze": Object.freeze({ kind: "triage", stage: "analyze", flags: COMMON_FLAGS, summary: "Analyze reports/ai/context.json with the effective provider." }),
+  "triage collect": Object.freeze({ kind: "triage", stage: "collect", capability: "triage", flags: COMMON_FLAGS, summary: "Collect failure context into reports/ai/context.json." }),
+  "triage history": Object.freeze({ kind: "triage", stage: "history", capability: "triage", flags: COMMON_FLAGS, summary: "Collect GitHub Actions history (network; refused with --offline)." }),
+  "triage aggregate": Object.freeze({ kind: "triage", stage: "aggregate", capability: "triage", flags: COMMON_FLAGS, summary: "Aggregate per-browser triage inputs." }),
+  "triage analyze": Object.freeze({ kind: "triage", stage: "analyze", capability: "triage", flags: COMMON_FLAGS, summary: "Analyze reports/ai/context.json with the effective provider." }),
   "triage run": Object.freeze({
     kind: "triage",
     stage: "run",
+    capability: "triage",
     flags: Object.freeze([...COMMON_FLAGS, "history"]),
     summary: "Local one-invocation triage: collect -> [history] -> analyze.",
   }),
@@ -84,6 +91,19 @@ const COMMANDS = Object.freeze({
 
 const GROUPS = Object.freeze(["config", "requirements", "triage", "review"]);
 
+// A command whose capability this installed release does not enable (R1-B6:
+// triage). Reserved commands (execute) have no capability and are handled
+// by kind. Product-owned: never influenced by qa-agent.config.json.
+function isReleaseDisabled(spec) {
+  return Boolean(spec && spec.capability && RELEASE_CAPABILITIES[spec.capability] && !RELEASE_CAPABILITIES[spec.capability].enabled);
+}
+
+// Commands that stop at step 1 with a fixed refusal and never interpret
+// their remaining arguments.
+function isRefusedAtStepOne(spec) {
+  return Boolean(spec && (spec.kind === "reserved" || isReleaseDisabled(spec)));
+}
+
 function parseFlagToken(token) {
   const eq = token.indexOf("=");
   if (token.startsWith("--") && eq > 2) return { name: token.slice(2, eq), inlineValue: token.slice(eq + 1) };
@@ -121,7 +141,7 @@ function parseArgs(argv) {
     if (typeof token !== "string") throw usageError("USAGE_INVALID", "arguments must be strings.");
 
     if (reserved) {
-      // Reserved commands never interpret their arguments.
+      // Reserved and release-disabled commands never interpret their arguments.
       if (token === "--help") flags.help = true;
       if (token === "--json") flags.json = true;
       continue;
@@ -152,12 +172,12 @@ function parseArgs(argv) {
     }
 
     words.push(token);
-    // Identify a reserved command as soon as its words are complete, so the
-    // rest of its argv is never interpreted.
+    // Identify a reserved or release-disabled command as soon as its words
+    // are complete, so the rest of its argv is never interpreted.
     const candidate = words.length === 1 ? words[0] : `${words[0]} ${words[1]}`;
     if ((words.length === 1 && !GROUPS.includes(words[0])) || words.length === 2) {
       const spec = COMMANDS[candidate];
-      if (spec && spec.kind === "reserved") reserved = candidate;
+      if (isRefusedAtStepOne(spec)) reserved = candidate;
     }
   }
 
@@ -190,4 +210,4 @@ function parseArgs(argv) {
   return Object.freeze({ command: name, spec, flags: Object.freeze(flags) });
 }
 
-module.exports = { COMMANDS, GROUPS, COMMON_FLAGS, RUN_ID_PATTERN, parseArgs };
+module.exports = { COMMANDS, GROUPS, COMMON_FLAGS, RUN_ID_PATTERN, parseArgs, isReleaseDisabled, isRefusedAtStepOne };

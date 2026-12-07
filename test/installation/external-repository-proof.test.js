@@ -5,10 +5,13 @@
  * installation proof - a genuinely external repository (physically
  * outside the qa-ai-agent checkout, created via mkdtempSync) installs the
  * REAL `npm pack` artifact via a REAL `npm install <tarball>`, then
- * exercises all four generic CI-triage pipeline stages through nothing
- * but `require("qa-ai-agent")`'s public API (Roadmap ID-1), with its own
- * target-owned ProjectProfile/repositoryRoot/FrameworkRuntimeConfig/
- * ProjectKnowledgeConfig.
+ * exercises the public API through nothing but `require("qa-ai-agent")`
+ * (Roadmap ID-1). R1-B6: the four CI-triage pipeline stages are no longer
+ * part of that API - this proof now shows they are unreachable from the
+ * installed package (no root export, deep imports refused); their
+ * fail-closed behavior stays covered by the in-repository module tests
+ * (analyze-failure, project-knowledge wiring, runtime-config, adapter,
+ * context-utils and project-b portability tests).
  *
  * Deliberately placed outside scripts/ai/** (never shipped with the
  * distributed package - see package.json's own `files` boundary) and
@@ -31,9 +34,7 @@
  * encapsulation, end to end.
  *
  * Offline and deterministic throughout: no npm registry access (the
- * tarball is a local file), no live GitHub (collect-history's fetch is
- * mocked inside the runner script), no live AI provider (AI_PROVIDER
- * defaults to "mock").
+ * tarball is a local file), no GitHub, no AI provider.
  */
 
 const { test: nodeTest, after } = require("node:test");
@@ -74,47 +75,6 @@ function minimalEnv(overrides) {
     if (base[key] === undefined) delete base[key];
   }
   return { ...base, ...overrides };
-}
-
-// Triage Boundary Contract v1 local-v1 invocation (FULL PROJECT
-// INDEPENDENCE): the orchestrating process - this test - generates ONE fresh
-// QA_AI_INVOCATION_ID (16 CSPRNG bytes, 32 lowercase hex chars) before
-// context production and hands the same value to every pipeline stage of
-// that child process. GITHUB_ACTIONS is never set: local execution is proved
-// as local-v1, never as a fake GitHub Actions run.
-function freshLocalInvocationId() {
-  return crypto.randomBytes(16).toString("hex");
-}
-
-function localInvocationEnv(id) {
-  return { QA_AI_INVOCATION_MODE: "local-v1", QA_AI_INVOCATION_ID: id };
-}
-
-// A PersistedTriageContextV1 bound to `profile` and the local-v1 `id`.
-function boundTriageContext(profile, id) {
-  return {
-    schemaVersion: 1,
-    generatedAt: new Date().toISOString(),
-    metadata: {
-      projectId: profile.id,
-      framework: "playwright",
-      invocationMode: "local-v1",
-      repository: "o/r",
-      commit: "c",
-      branch: "m",
-      runId: null,
-      runAttempt: null,
-      localInvocationId: id,
-      event: null,
-      browser: "chromium",
-      ci: false,
-    },
-    testResults: { found: true, totals: { tests: 1, passed: 0, failed: 1, pending: 0, duration: 1 }, specs: [] },
-    failedTests: [{ title: "t", fullTitle: "t", specFile: "f", suite: "s", status: "failed", duration: 1, error: { message: "x", stack: "x" }, screenshot: null }],
-    relevantFiles: {},
-    knownProjectConstraints: [...profile.knownProjectConstraints],
-    warnings: [],
-  };
 }
 
 function sha256(buf) {
@@ -165,7 +125,19 @@ async function main() {
   const api = require("qa-ai-agent");
   result.resolvedPath = require.resolve("qa-ai-agent");
   result.apiKeys = Object.keys(api).sort();
-  result.collectContextKeys = Object.keys(api.collectContext).sort();
+  // R1-B6: the four CI-triage namespaces must be absent, and their modules
+  // (still shipped for the release-disabled CLI route) must not be
+  // importable through the package specifier.
+  result.triageNamespacesPresent = ["aggregateBrowserContext", "analyzeFailure", "collectContext", "collectHistory"].filter((n) => n in api);
+  result.triageDeepImports = {};
+  for (const m of ["collect-context", "collect-history", "analyze-failure", "aggregate-browser-context", "cli/stage-runner.js"]) {
+    try {
+      require("qa-ai-agent/scripts/ai/" + m);
+      result.triageDeepImports[m] = "loaded";
+    } catch (err) {
+      result.triageDeepImports[m] = err.code;
+    }
+  }
 
   try {
     require("qa-ai-agent/scripts/ai/context-utils");
@@ -174,53 +146,7 @@ async function main() {
     result.deepImportBlocked = err.code === "ERR_PACKAGE_PATH_NOT_EXPORTED";
   }
 
-  if (plan.historyMock) {
-    result.requestedUrls = [];
-    global.fetch = async (url) => {
-      result.requestedUrls.push(url);
-      const runsMatch = url.match(/\\/actions\\/workflows\\/([^/]+)\\/runs/);
-      if (runsMatch) {
-        const wf = decodeURIComponent(runsMatch[1]);
-        const entry = plan.historyMock[wf];
-        if (!entry) return { ok: false, status: 404, statusText: "Not Found" };
-        return Response.json({ workflow_runs: [{ id: entry.runId, run_attempt: 1 }] });
-      }
-      const jobsMatch = url.match(/\\/actions\\/runs\\/(\\d+)\\/jobs/);
-      if (jobsMatch) {
-        const runId = Number(jobsMatch[1]);
-        for (const wf of Object.keys(plan.historyMock)) {
-          if (plan.historyMock[wf].runId === runId) {
-            return Response.json({ jobs: plan.historyMock[wf].jobs });
-          }
-        }
-        return { ok: false, status: 404, statusText: "Not Found" };
-      }
-      return { ok: false, status: 404, statusText: "Not Found" };
-    };
-  }
-
-  if (plan.mode === "combined") {
-    await tryStep("collectHistory", () =>
-      api.collectHistory.main({ profile: plan.profile, repositoryRoot: plan.repositoryRoot, frameworkRuntimeConfig: plan.frameworkRuntimeConfig })
-    );
-    await tryStep("collectContext", () =>
-      api.collectContext.runCli({ profile: plan.profile, repositoryRoot: plan.repositoryRoot, adapterOptions: { frameworkRuntimeConfig: plan.frameworkRuntimeConfig } })
-    );
-    await tryStep("analyzeFailure", () =>
-      api.analyzeFailure.main({ projectProfile: plan.profile, repositoryRoot: plan.repositoryRoot, projectKnowledgeConfig: plan.projectKnowledgeConfig })
-    );
-    await tryStep("aggregateBrowserContext", () =>
-      api.aggregateBrowserContext.main({ repositoryRoot: plan.repositoryRoot })
-    );
-  } else if (plan.mode === "wrongProjectKnowledge" || plan.mode === "outsideRootKnowledge") {
-    await tryStep("analyzeFailure", () =>
-      api.analyzeFailure.main({ projectProfile: plan.profile, repositoryRoot: plan.repositoryRoot, projectKnowledgeConfig: plan.projectKnowledgeConfig })
-    );
-  } else if (plan.mode === "wrongFramework") {
-    await tryStep("collectContext", () =>
-      api.collectContext.runCli({ profile: plan.profile, repositoryRoot: plan.repositoryRoot, adapterOptions: { frameworkRuntimeConfig: plan.frameworkRuntimeConfig } })
-    );
-  } else if (plan.mode === "requirements") {
+  if (plan.mode === "requirements") {
     await tryStep("loadRequirementsFromFile", () => {
       result.requirementArtifacts = api.loadRequirementsFromFile({ repositoryRoot: plan.repositoryRoot, filePath: plan.requirementsFilePath });
     });
@@ -348,12 +274,6 @@ async function main() {
     }
     proof.getterCalls = counters.getter;
     proof.trapCalls = counters.trap;
-    try {
-      api.collectContext.main({ profile: cases.extraKey, repositoryRoot: plan.repositoryRoot });
-      proof.pipelineRejection = "ACCEPTED";
-    } catch (err) {
-      proof.pipelineRejection = String(err.message).split(":")[0];
-    }
     proof.internalsNotRootExported = !("inspectProjectProfile" in api) && !("validateProjectProfile" in api);
     try {
       require("qa-ai-agent/scripts/ai/project-profile");
@@ -372,46 +292,6 @@ main().catch((err) => {
   process.exitCode = 1;
 });
 `;
-
-function playwrightReport(specTitle, errorMessage) {
-  return {
-    suites: [
-      {
-        title: "external.spec.js",
-        file: "external.spec.js",
-        specs: [
-          {
-            title: specTitle,
-            file: "external.spec.js",
-            tests: [
-              {
-                status: "unexpected",
-                results: [{ status: "failed", duration: 10, error: { message: errorMessage, stack: `Error: ${errorMessage}` } }],
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  };
-}
-
-function knowledgeUnit(id, overrides = {}) {
-  return Object.assign(
-    {
-      id,
-      category: "PROJECT",
-      sourceType: "CURATED_INTERNAL",
-      source: null,
-      verifiedAt: "2026-01-01",
-      tags: [`tag-${id}`],
-      appliesTo: { browsers: null, frameworks: null, projects: null },
-      statement: `Statement for ${id}.`,
-      priority: 1,
-    },
-    overrides
-  );
-}
 
 function writeJson(dir, relPath, obj) {
   const full = path.join(dir, relPath);
@@ -540,81 +420,16 @@ test("ID-2: the external repository is physically outside the qa-ai-agent checko
   assert.ok(fs.existsSync(path.join(externalRepoDir, "node_modules", "qa-ai-agent")));
 });
 
-// --- 2. The combined, multi-dimensional, all-four-stages E2E proof -------
+// --- 2. R1-B6: the CI-triage stages are unreachable from the installed package
 
-test("ID-2 COMBINED PROOF: all four pipeline stages execute end to end from the installed package, with zero source-checkout dependency", () => {
-  const PROFILE = Object.freeze({
-    id: "external-install-proof-target",
-    displayName: "ID-2 External Install Proof Target",
-    knownProjectConstraints: Object.freeze(["ID-2 is a genuinely external, npm-installed second target."]),
-  });
-  const FRAMEWORK_RUNTIME_CONFIG = {
-    schemaVersion: 1,
-    projectId: PROFILE.id,
-    framework: "playwright",
-    frameworkConfigPath: "external-playwright.config.js",
-    testSourceRoot: "external-e2e",
-    reports: { reportFile: "external-artifacts/playwright/result.json" },
-    historyWorkflowFile: "external-proof-ci.yml",
-  };
-  const PROJECT_KNOWLEDGE_CONFIG = {
-    projectId: PROFILE.id,
-    projectKnowledgeUnitsDir: "external-project-knowledge",
-  };
-
-  // Legacy-default decoy - must never be consumed once a valid config is supplied.
-  writeJson(externalRepoDir, "reports/playwright/report.json", playwrightReport("EXTERNAL_LEGACY_DECOY", "EXTERNAL_LEGACY_DECOY_MUST_NOT_APPEAR"));
-  // The externally-configured report location.
-  writeJson(
-    externalRepoDir,
-    FRAMEWORK_RUNTIME_CONFIG.reports.reportFile,
-    playwrightReport("EXTERNAL_INSTALL_PROOF_TEST", "job isolation externalinstallprooftag - EXTERNAL_CONFIG_SELECTED")
-  );
-  // The externally-configured, target-owned project knowledge.
-  writeJson(
-    externalRepoDir,
-    path.join(PROJECT_KNOWLEDGE_CONFIG.projectKnowledgeUnitsDir, "unit.json"),
-    knowledgeUnit("external-install-proof-unit", {
-      tags: ["externalinstallprooftag"],
-      statement: "EXTERNAL_PROJECT_KNOWLEDGE_SENTINEL",
-      appliesTo: { browsers: null, frameworks: null, projects: [PROFILE.id] },
-    })
-  );
-
-  const plan = {
-    mode: "combined",
-    profile: PROFILE,
-    repositoryRoot: externalRepoDir,
-    frameworkRuntimeConfig: FRAMEWORK_RUNTIME_CONFIG,
-    projectKnowledgeConfig: PROJECT_KNOWLEDGE_CONFIG,
-    historyMock: {
-      [FRAMEWORK_RUNTIME_CONFIG.historyWorkflowFile]: { runId: 4242, jobs: [{ name: "External Proof - chromium", conclusion: "failure" }] },
-      "cypress.yml": { runId: 1, jobs: [{ name: "Cypress - chrome", conclusion: "success" }] },
-    },
-  };
-
-  const invocationId = freshLocalInvocationId();
-  const env = minimalEnv({
-    QA_FRAMEWORK: "playwright",
-    GITHUB_TOKEN: "id2-token",
-    // History/API evidence only - without GITHUB_ACTIONS=true it grants no
-    // XI-01 CI authority.
-    GITHUB_REPOSITORY: "o/external-install-proof",
-    TEST_BROWSER: "chromium",
-    HISTORY_JOB_NAME: "External Proof - chromium",
-    ...localInvocationEnv(invocationId),
-  });
-  assert.equal("GITHUB_ACTIONS" in env, false, "the local proof must never fake GitHub Actions mode");
-
-  const result = runPlan(externalRepoDir, plan, env);
+test("ID-2 / R1-B6: the four CI-triage stages are not reachable from the installed package (no root export, deep imports refused); the package resolves from the external repository and is not mutated", () => {
+  const result = runPlan(externalRepoDir, { mode: "none", repositoryRoot: externalRepoDir }, minimalEnv());
 
   // --- Source-checkout independence -----------------------------------
   assert.equal(result.fatalError, undefined, JSON.stringify(result));
   assert.ok(result.resolvedPath.includes(externalRepoDir) || fs.realpathSync(result.resolvedPath).startsWith(fs.realpathSync(externalRepoDir)));
   assert.equal(result.resolvedPath.toLowerCase().includes("desktop\\claude code") || result.resolvedPath.toLowerCase().includes("desktop/claude code"), false);
   assert.deepEqual(result.apiKeys, [
-    "aggregateBrowserContext",
-    "analyzeFailure",
     "analyzeRequirementQuality",
     "analyzeRequirementsCoverage",
     "analyzeRequirementsQuality",
@@ -625,164 +440,27 @@ test("ID-2 COMBINED PROOF: all four pipeline stages execute end to end from the 
     "assertValidRequirementArtifact",
     "assertValidTestDesignArtifact",
     "buildRequirementTraceability",
-    "collectContext",
-    "collectHistory",
     "generateTestDesign",
     "generateTestDesigns",
     "loadRequirementsFromFile",
     "loadRequirementsFromProvider",
     "publishTestDesigns",
   ]);
-  assert.deepEqual(result.collectContextKeys, ["main", "runCli"]);
   assert.equal(result.deepImportBlocked, true, "a deep import into an unsupported internal path must be blocked by the exports field");
 
-  // --- All four stages succeeded ---------------------------------------
-  assert.equal(result.steps.collectHistory.ok, true, JSON.stringify(result.errors));
-  assert.equal(result.steps.collectContext.ok, true, JSON.stringify(result.errors));
-  assert.equal(result.steps.analyzeFailure.ok, true, JSON.stringify(result.errors));
-  assert.equal(result.steps.aggregateBrowserContext.ok, true, JSON.stringify(result.errors));
-
-  // --- History: configured workflow requested, legacy never requested --
-  assert.ok(result.requestedUrls.some((u) => u.includes(`/actions/workflows/${FRAMEWORK_RUNTIME_CONFIG.historyWorkflowFile}/runs`)));
-  assert.equal(result.requestedUrls.some((u) => u.includes("/actions/workflows/cypress.yml/runs")), false);
-
-  // --- Outputs, read directly (safe: no module resolution involved) ----
-  const context = readJson(path.join(externalRepoDir, "reports", "ai", "context.json"));
-  assert.equal(context.metadata.projectId, PROFILE.id);
-  // XI-01 local-v1: the same id spans context production and analysis.
-  assert.equal(context.schemaVersion, 1);
-  assert.equal(context.metadata.invocationMode, "local-v1");
-  assert.equal(context.metadata.localInvocationId, invocationId);
-  assert.equal(context.metadata.runAttempt, null);
-  assert.equal(context.metadata.framework, "playwright");
-  assert.equal(context.failedTests[0].title, "EXTERNAL_INSTALL_PROOF_TEST");
-  assert.ok(context.failedTests[0].error.message.includes("EXTERNAL_CONFIG_SELECTED"));
-  assert.equal(context.failedTests[0].error.message.includes("EXTERNAL_LEGACY_DECOY"), false);
-
-  const history = readJson(path.join(externalRepoDir, "reports", "ai", "history.json"));
-  assert.equal(history.available, true);
-  assert.equal(history.failures, 1);
-
-  const report = readJson(path.join(externalRepoDir, "reports", "ai", "ai-report.json"));
-  assert.equal(report.sourceContext.projectId, PROFILE.id);
-  assert.notEqual(report.history, null);
-  // TSB-F04: authoritative identity from the local snapshot; the internal
-  // failure reference is never a persisted report field.
-  assert.equal(report.results[0].test.title, "EXTERNAL_INSTALL_PROOF_TEST");
-  assert.equal("failureRef" in report.results[0], false);
-
-  const relevantKnowledgeIds = report.sourceContext.relevantKnowledge.map((u) => u.id);
-  assert.ok(relevantKnowledgeIds.includes("external-install-proof-unit"), "target-owned project knowledge (loaded from the EXTERNAL repositoryRoot) must be present");
-  assert.ok(
-    relevantKnowledgeIds.includes("ci-job-isolation-runner-state"),
-    "package-owned core knowledge (loaded from inside node_modules/qa-ai-agent) must be present alongside it - " + JSON.stringify(relevantKnowledgeIds)
-  );
-
-  // --- All outputs live under the external repositoryRoot, never inside node_modules
-  for (const outFile of ["reports/ai/context.json", "reports/ai/history.json", "reports/ai/ai-report.json"]) {
-    const full = path.join(externalRepoDir, outFile);
-    assert.ok(fs.existsSync(full));
-    assert.equal(full.includes("node_modules"), false);
+  // --- R1-B6: no route to the triage stages ----------------------------
+  assert.deepEqual(result.triageNamespacesPresent, [], "no CI-triage namespace on the installed root");
+  for (const [m, code] of Object.entries(result.triageDeepImports)) assert.equal(code, "ERR_PACKAGE_PATH_NOT_EXPORTED", m);
+  // Non-vacuity: the modules ARE physically shipped (release-disabled CLI
+  // route), so the refusal above is the exports boundary, not absence.
+  for (const f of ["collect-context.js", "collect-history.js", "analyze-failure.js", "aggregate-browser-context.js", "cli/stage-runner.js"]) {
+    assert.ok(fs.existsSync(path.join(externalRepoDir, "node_modules", "qa-ai-agent", "scripts", "ai", ...f.split("/"))), `${f} ships`);
   }
+  assert.equal(fs.existsSync(path.join(externalRepoDir, "reports", "ai")), false, "nothing triage-shaped was written");
 
-  // --- Package immutability: content-hash manifest of the installed package
+  // --- Package immutability ---------------------------------------------
   const postManifest = hashManifest(path.join(externalRepoDir, "node_modules", "qa-ai-agent"));
-  assert.deepEqual(postManifest, preInstallManifest, "the installed package tree must be byte-identical before and after running the full pipeline");
-});
-
-// --- 3. Security: wrong-project ProjectKnowledgeConfig fails closed ------
-
-test("ID-2 SECURITY: a mismatched ProjectKnowledgeConfig.projectId fails closed from the installed package, no fallback", () => {
-  const targetRoot = fs.mkdtempSync(path.join(os.tmpdir(), "id2-target-wrongproj-"));
-  try {
-    const profile = { id: "id2-wrongproj-target", displayName: "d", knownProjectConstraints: ["c"] };
-    const invocationId = freshLocalInvocationId();
-    writeJson(targetRoot, "reports/ai/context.json", boundTriageContext(profile, invocationId));
-
-    const plan = {
-      mode: "wrongProjectKnowledge",
-      profile,
-      repositoryRoot: targetRoot,
-      projectKnowledgeConfig: { projectId: "a-completely-different-project", projectKnowledgeUnitsDir: "nope" },
-    };
-    const result = runPlan(externalRepoDir, plan, minimalEnv(localInvocationEnv(invocationId)));
-
-    // analyzeFailure.main() never rejects for this class of error (see
-    // runPlan()'s own comment) - the fail-closed signal is the non-zero
-    // child exit code plus the logged reason, not a caught exception.
-    assert.notEqual(result.__exitCode, 0);
-    assert.match(result.__stderr, /PROJECT_KNOWLEDGE_CONFIG_PROJECT_MISMATCH/);
-    assert.equal(fs.existsSync(path.join(targetRoot, "reports", "ai", "ai-report.json")), false, "no report may be written when config validation fails closed");
-  } finally {
-    fs.rmSync(targetRoot, { recursive: true, force: true });
-  }
-});
-
-// --- 4. Security: wrong-framework config fails closed ---------------------
-
-test("ID-2 SECURITY: a Cypress-shaped FrameworkRuntimeConfig under a Playwright runtime fails closed from the installed package", () => {
-  const targetRoot = fs.mkdtempSync(path.join(os.tmpdir(), "id2-target-wrongfw-"));
-  try {
-    const profile = { id: "id2-wrongfw-target", displayName: "d", knownProjectConstraints: ["c"] };
-    const cypressShapedConfig = {
-      schemaVersion: 1,
-      projectId: profile.id,
-      framework: "cypress",
-      frameworkConfigPath: "cypress.config.js",
-      testSourceRoot: "cypress",
-      reports: { reportsDir: "reports/cypress", screenshotsDir: "cypress/screenshots" },
-      historyWorkflowFile: "cypress.yml",
-    };
-    const plan = { mode: "wrongFramework", profile, repositoryRoot: targetRoot, frameworkRuntimeConfig: cypressShapedConfig };
-    const result = runPlan(externalRepoDir, plan, minimalEnv({ QA_FRAMEWORK: "playwright", ...localInvocationEnv(freshLocalInvocationId()) }));
-
-    assert.equal(result.steps.collectContext.ok, false);
-    assert.match(result.errors.collectContext, /PLAYWRIGHT_RUNTIME_CONFIG_FRAMEWORK_MISMATCH/);
-    assert.equal(fs.existsSync(path.join(targetRoot, "reports", "ai", "context.json")), false);
-  } finally {
-    fs.rmSync(targetRoot, { recursive: true, force: true });
-  }
-});
-
-// --- 5. Security: outside-root project-knowledge escape fails closed -----
-
-test("ID-2 SECURITY: a project-knowledge directory symlinked outside the external repositoryRoot fails closed, sentinel never leaks", () => {
-  const targetRoot = fs.mkdtempSync(path.join(os.tmpdir(), "id2-target-outside-"));
-  const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), "id2-outside-secret-"));
-  try {
-    writeJson(outsideDir, "secret.json", knowledgeUnit("ID2_OUTSIDE_UNIT", { statement: "EXTERNAL_INSTALL_OUTSIDE_SECRET" }));
-
-    const profile = { id: "id2-outside-target", displayName: "d", knownProjectConstraints: ["c"] };
-    const invocationId = freshLocalInvocationId();
-    writeJson(targetRoot, "reports/ai/context.json", boundTriageContext(profile, invocationId));
-
-    let symlinkSupported = true;
-    try {
-      fs.symlinkSync(outsideDir, path.join(targetRoot, "escaped-knowledge"), "dir");
-    } catch {
-      symlinkSupported = false;
-    }
-    if (!symlinkSupported) return;
-
-    const plan = {
-      mode: "outsideRootKnowledge",
-      profile,
-      repositoryRoot: targetRoot,
-      projectKnowledgeConfig: { projectId: profile.id, projectKnowledgeUnitsDir: "escaped-knowledge" },
-    };
-    const result = runPlan(externalRepoDir, plan, minimalEnv(localInvocationEnv(invocationId)));
-
-    // See the previous test's own comment: analyzeFailure.main() never
-    // rejects for this class of error - check the child's own exit
-    // status/stderr instead.
-    assert.notEqual(result.__exitCode, 0);
-    assert.match(result.__stderr, /ADAPTER_PATH_OUTSIDE_REPOSITORY/);
-    assert.equal(result.__stderr.includes("EXTERNAL_INSTALL_OUTSIDE_SECRET"), false);
-    assert.equal(fs.existsSync(path.join(targetRoot, "reports", "ai", "ai-report.json")), false);
-  } finally {
-    fs.rmSync(targetRoot, { recursive: true, force: true });
-    fs.rmSync(outsideDir, { recursive: true, force: true });
-  }
+  assert.deepEqual(postManifest, preInstallManifest, "the installed package tree must be byte-identical");
 });
 
 // --- 6. Roadmap RTI-2: loadRequirementsFromFile works from the installed package ---
@@ -1148,11 +826,10 @@ test("TSB-F05-D1-C1: the installed package's assertValidProjectProfile returns a
     });
     assert.equal(proof.getterCalls, 0);
     assert.equal(proof.trapCalls, 0);
-    assert.equal(proof.pipelineRejection, "PROJECT_PROFILE_INVALID");
     assert.equal(fs.existsSync(path.join(targetRoot, "reports")), false, "an invalid profile must fail closed before any pipeline output is written");
     assert.equal(proof.internalsNotRootExported, true);
     assert.equal(proof.deepImportBlocked, true);
-    assert.equal(result.apiKeys.length, 19);
+    assert.equal(result.apiKeys.length, 15);
     assert.ok(result.apiKeys.includes("assertValidProjectProfile"));
   } finally {
     fs.rmSync(targetRoot, { recursive: true, force: true });

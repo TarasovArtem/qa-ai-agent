@@ -3,8 +3,10 @@
  * `process.execPath stage-runner.js <stage>` with a closed environment.
  * Not a supported entrypoint: it is not in `exports` or `bin`.
  *
- * It is a thin adapter onto the existing, certified public triage API
- * (scripts/ai/index.js) - no triage business logic lives here. All XI-01,
+ * It is a thin adapter onto the existing, certified triage stage modules -
+ * no triage business logic lives here. R1-B6 removed those four entrypoints
+ * from the public barrel (scripts/ai/index.js), so they are required
+ * directly; the functions called are the same objects. All XI-01,
  * XI-02, TSB-F04/F06/F07 enforcement stays inside those stage functions.
  * Its inputs are the parent's validated config snapshot values, received
  * over IPC; it never reads qa-agent.config.json. Provider/config modules
@@ -15,25 +17,28 @@
 "use strict";
 
 const crypto = require("crypto");
-const api = require("../index");
+const collectContext = require("../collect-context");
+const collectHistory = require("../collect-history");
+const aggregateBrowserContext = require("../aggregate-browser-context");
+const analyzeFailure = require("../analyze-failure");
 const { bindCancelSignal } = require("../providers/index");
 
 const STAGES = Object.freeze({
   collect: (p) =>
-    api.collectContext.runCli({
+    collectContext.runCli({
       profile: p.projectProfile,
       repositoryRoot: p.repositoryRoot,
       adapterOptions: p.frameworkRuntime ? { frameworkRuntimeConfig: p.frameworkRuntime } : undefined,
     }),
   history: (p) =>
-    api.collectHistory.main({
+    collectHistory.main({
       profile: p.projectProfile,
       repositoryRoot: p.repositoryRoot,
       frameworkRuntimeConfig: p.frameworkRuntime || undefined,
     }),
-  aggregate: (p) => api.aggregateBrowserContext.main({ repositoryRoot: p.repositoryRoot }),
+  aggregate: (p) => aggregateBrowserContext.main({ repositoryRoot: p.repositoryRoot }),
   analyze: (p) =>
-    api.analyzeFailure.main({
+    analyzeFailure.main({
       projectProfile: p.projectProfile,
       repositoryRoot: p.repositoryRoot,
       projectKnowledgeConfig: p.knowledge || undefined,

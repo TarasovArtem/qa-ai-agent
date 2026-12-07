@@ -7,6 +7,12 @@ Status: **CURRENT**.
 
 Supersedes: [`package-surface-v1.md`](package-surface-v1.md).
 
+> **R1-B6 delta (current; this record is historical and otherwise unchanged):**
+> `collectContext`, `collectHistory`, `analyzeFailure` and
+> `aggregateBrowserContext` are removed from the root API (19 → 15 names) and
+> the `qa-agent triage *` commands are disabled in this release. See the
+> [R1-B6 delta](controlled-v1-productization-contract-v1.md#r1-b6-delta-triage-not-enabled-in-this-release).
+
 ## What changed from v1
 
 The A-1 decision (`A1_DECISION: PRIVATE_GENERATIVE_SURFACE`) and every
