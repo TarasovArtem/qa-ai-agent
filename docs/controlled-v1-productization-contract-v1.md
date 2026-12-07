@@ -142,8 +142,9 @@ precedence; that text is kept as the design record.
   modules still ship as private implementation, and a deep import is refused
   (`ERR_PACKAGE_PATH_NOT_EXPORTED`).
 - Removing a root export is a **breaking (major)** change under §15.2. The
-  package version (`2.0.1`) and `package-lock.json` are intentionally left
-  unchanged; the version decision is **OPEN** with the PO.
+  PO approved package version `3.0.0` for the first Controlled Agent R1 on
+  2026-12-07. Publication requires separate PO approval after qualification
+  of the exact candidate.
 - The internal triage modules (`scripts/ai/collect-context.js`,
   `collect-history.js`, `aggregate-browser-context.js`, `analyze-failure.js`)
   remain in use: by the repository's own CI (`.github/workflows/cypress.yml`
@@ -167,7 +168,7 @@ precedence; that text is kept as the design record.
 | Primary installation model | **npm package** (`npm install` of a versioned `qa-ai-agent` tarball as a `devDependency` of the target repository) |
 | Secondary integration | **Documented, target-owned GitHub Actions workflow example** that invokes the packaged CLI. No published GitHub Action / reusable workflow, no Docker/OCI image, no Kubernetes in Controlled-v1 |
 | Controlled-v1 CLI | **`CONTROLLED-V1 CLI = REQUIRED`** — one package binary, `qa-agent`, with a closed, narrow command set |
-| Public programmatic API | **Unchanged.** The existing 19 root names and 5 `exports` keys remain the supported API, byte-for-byte. **No new root export, no new subpath.** The `#22`/`#23` generative chain is exposed **only** through the CLI. **R1-B6 delta:** the four triage names are removed — 19 → 15 root names, 5 `exports` keys unchanged; breaking under §15.2, version decision OPEN ([R1-B6 delta](#r1-b6-delta-triage-not-enabled-in-this-release)) |
+| Public programmatic API | **Unchanged.** The existing 19 root names and 5 `exports` keys remain the supported API, byte-for-byte. **No new root export, no new subpath.** The `#22`/`#23` generative chain is exposed **only** through the CLI. **R1-B6 delta:** the four triage names are removed — 19 → 15 root names, 5 `exports` keys unchanged; breaking under §15.2, package version `3.0.0` ([R1-B6 delta](#r1-b6-delta-triage-not-enabled-in-this-release)) |
 | Configuration | One target-owned, non-executable, versioned JSON file: `qa-agent.config.json` (`schemaVersion: 1`). Secrets are never in it |
 | Generative chain exposure | The private `#22`/`#23` trees would become **shipped private runtime dependencies** of the CLI — shipped but **not exported / unsupported for consumer import** — only after the Product Owner dispositions OD-02 (physical distribution change reversing A-1 exclusion, §22) |
 | Generative provider requirement | `design` / `plan` / `generate` require an allowed provider capable of the generative contract. The shipped `MockProvider` is a **triage** mock, not a generative engine: with `mock` or `--offline` these commands **fail closed** before generation (`CAPABILITY_REQUIRES_GENERATIVE_PROVIDER`, §10.4) |
@@ -519,7 +520,7 @@ versioned release tarball.
 
 | Surface | Current state | Proposed v1 state | Classification | Reason |
 |---|---|---|---|---|
-| Root `require("qa-ai-agent")` — 19 names | supported | **unchanged** (same names, same signatures, same behavior) | PUBLIC / SUPPORTED | no breaking change needed; compatibility preserved. **R1-B6 delta:** `collectContext`, `collectHistory`, `analyzeFailure`, `aggregateBrowserContext` removed (19 → 15) — breaking under §15.2, version decision OPEN |
+| Root `require("qa-ai-agent")` — 19 names | supported | **unchanged** (same names, same signatures, same behavior) | PUBLIC / SUPPORTED | no breaking change needed; compatibility preserved. **R1-B6 delta:** `collectContext`, `collectHistory`, `analyzeFailure`, `aggregateBrowserContext` removed (19 → 15) — breaking under §15.2, package version `3.0.0` |
 | `./providers/jira`, `./providers/azure-devops`, `./destinations/azure-devops` | supported | unchanged | PUBLIC / SUPPORTED | |
 | `./package.json` export | supported | unchanged; `version` field is the canonical product-version query | PUBLIC / SUPPORTED | |
 | Package binary `qa-agent` | absent | **added** (`bin`), not listed in `exports` (executable entrypoint only; requiring it is unsupported) | CLI — **NEW PUBLIC CONTRACT DECISION** | §10 |
@@ -1189,9 +1190,8 @@ them before OD-04 / OD-06.
 - Engines: dropping Node 22 is major.
 - R1-B6 removes four root exports (`collectContext`, `collectHistory`,
   `analyzeFailure`, `aggregateBrowserContext`; 19 → 15) and is therefore
-  **breaking (major)** under this rule. `package.json` `version` (`2.0.1`) and
-  `package-lock.json` are intentionally unchanged: the version decision is
-  **OPEN** with the PO.
+  **breaking (major)** under this rule. The first Controlled Agent R1 package
+  version is `3.0.0`.
 
 ### 15.3 Upgrade
 

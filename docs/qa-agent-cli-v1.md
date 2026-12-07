@@ -29,7 +29,7 @@ or publication.
 
 | Surface | State |
 |---|---|
-| `exports` | **unchanged** — the same five keys and targets; 19 root names at Stage 4B. **R1-B6:** 15 root names — `collectContext`, `collectHistory`, `analyzeFailure`, `aggregateBrowserContext` removed (breaking under productization contract §15.2; version `2.0.1` unchanged, decision OPEN with the PO; [R1-B6 delta](controlled-v1-productization-contract-v1.md#r1-b6-delta-triage-not-enabled-in-this-release)) |
+| `exports` | **unchanged** — the same five keys and targets; 19 root names at Stage 4B. **R1-B6:** 15 root names — `collectContext`, `collectHistory`, `analyzeFailure`, `aggregateBrowserContext` removed (breaking under productization contract §15.2; first Controlled Agent R1 package version `3.0.0`; [R1-B6 delta](controlled-v1-productization-contract-v1.md#r1-b6-delta-triage-not-enabled-in-this-release)) |
 | `bin` | **added**: `qa-agent` → `scripts/ai/cli/qa-agent.js` (not exported; requiring it is unsupported) |
 | Supported entrypoints | `exports ∪ bin` (package-surface minimality is computed over this union) |
 | Tarball | unchanged 103-file Stage 4A inventory (closed list, tested; [`package-surface-v5.md`](package-surface-v5.md)) |
