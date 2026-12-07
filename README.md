@@ -156,7 +156,7 @@ npm run test:e2e:playwright
 
 ### Run failure triage locally (`local-v1`)
 
-This is a repository-checkout workflow. In the packaged release the `qa-agent triage *` commands exit 5 with `CAPABILITY_NOT_ENABLED_IN_RELEASE` (help stays available), and `collectContext`, `collectHistory`, `analyzeFailure` and `aggregateBrowserContext` are no longer root exports (19 → 15, a breaking change; the version decision is open) - see the [R1-B6 delta](docs/controlled-v1-productization-contract-v1.md#r1-b6-delta-triage-not-enabled-in-this-release).
+This is a repository-checkout workflow. In the packaged release the `qa-agent triage *` commands exit 5 with `CAPABILITY_NOT_ENABLED_IN_RELEASE` (help stays available), and `collectContext`, `collectHistory`, `analyzeFailure` and `aggregateBrowserContext` are no longer root exports (19 → 15, a breaking change in `qa-ai-agent@3.0.0`) - see the [R1-B6 delta](docs/controlled-v1-productization-contract-v1.md#r1-b6-delta-triage-not-enabled-in-this-release).
 
 The triage stages (internal modules `scripts/ai/collect-context.js`, `aggregate-browser-context.js`, `analyze-failure.js`) bind persisted artifacts to one trusted invocation and fail closed without one. In GitHub Actions (`GITHUB_ACTIONS=true`) the run's `GITHUB_REPOSITORY`/`GITHUB_SHA`/`GITHUB_RUN_ID`/`GITHUB_RUN_ATTEMPT` are used automatically. Locally, the orchestrating process sets `QA_AI_INVOCATION_MODE=local-v1` and **one fresh** `QA_AI_INVOCATION_ID` (exactly 32 lowercase hexadecimal characters) for every stage of that invocation:
 
